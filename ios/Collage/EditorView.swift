@@ -20,7 +20,7 @@ struct EditorView: View {
                     if p != old { store.save(p) }
                 }
                 let m = EditorModel(p) { store.save($0) }
-                if left > 0 { m.message = "\(left) photo(s) could not be copied from your library now. They still show while they are in it." }
+                if left > 0 { m.message = count(left, "photo") + " could not be copied from your library now. You still see what is in your library." }
                 model = m
             }
     }

@@ -7,6 +7,9 @@ enum Theme {
     static let tap: CGFloat = 44
 }
 
+/// "1 photo", "2 photos".
+func count(_ n: Int, _ thing: String) -> String { "\(n) \(thing)\(n == 1 ? "" : "s")" }
+
 extension Color {
     init(_ c: RGBA) { self.init(.sRGB, red: c.r, green: c.g, blue: c.b, opacity: c.a) }
 }

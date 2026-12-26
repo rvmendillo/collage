@@ -16,8 +16,12 @@ enum Library {
 
     @concurrent static func authorize() async -> PHAuthorizationStatus { await PHPhotoLibrary.requestAuthorization(for: .readWrite) }
 
+    /// Looking anything up before the user decided would make iOS ask for access by itself, at the wrong moment.
+    private static var open: Bool { [.authorized, .limited].contains(PHPhotoLibrary.authorizationStatus(for: .readWrite)) }
+
     /// The photos the user lets the app see, newest first. Hidden photos are not among them.
     static func list(since: Date?) -> [Item] {
+        guard open else { return [] }
         let o = PHFetchOptions()
         o.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
         if let since { o.predicate = NSPredicate(format: "creationDate >= %@", since as NSDate) }
@@ -28,7 +32,7 @@ enum Library {
                         screenshot: a.mediaSubtypes.contains(.photoScreenshot))
         }
     }
-    private static func find(_ id: String) -> PHAsset? { PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject }
+    private static func find(_ id: String) -> PHAsset? { open ? PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject : nil }
 
     static func image(_ id: String, side: Int) -> CGImage? {
         guard let a = find(id) else { return nil }

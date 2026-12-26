@@ -25,7 +25,7 @@ struct HomeView: View {
                 }
                 .buttonStyle(.plain)
                 if store.unreadable > 0 {
-                    Label("\(store.unreadable) saved collage(s) could not be read. Their files are kept.", systemImage: "exclamationmark.triangle").font(.footnote).padding(.top)
+                    Label(count(store.unreadable, "saved collage") + " could not be read. The files are kept.", systemImage: "exclamationmark.triangle").font(.footnote).padding(.top)
                 }
                 if store.projects.isEmpty {
                     ContentUnavailableView("No collages yet", systemImage: "photo.stack", description: Text("The collages you make are kept here."))
@@ -187,7 +187,7 @@ struct FrameTile: View {
                 .frame(width: 60, height: 64)
                 .padding(4)
                 .overlay { RoundedRectangle(cornerRadius: 8).stroke(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 3) }
-            Text(frame.name).font(.caption2).lineLimit(1).frame(width: 74)
+            Text(frame.name).font(.caption2).multilineTextAlignment(.center).lineLimit(2, reservesSpace: true).frame(width: 74)
         }
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)

@@ -53,7 +53,7 @@ struct ExportView: View {
                         ProgressView("Making the image").frame(maxWidth: .infinity, minHeight: 200)
                     }
                     if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
-                    if empty > 0 { Label("\(empty) cell(s) are empty and will show the background.", systemImage: "info.circle") }
+                    if empty > 0 { Label(count(empty, "empty cell") + " will show the background.", systemImage: "info.circle") }
                 }
                 Section {
                     Picker("Size", selection: $scale) {

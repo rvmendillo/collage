@@ -107,7 +107,7 @@ enum ExportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .tooLarge: "There is not enough memory for this size. Try 1x."
-        case .missing(let n): "\(n) photo(s) of this collage could not be read, so nothing was exported."
+        case .missing(let n): "\(count(n, "photo")) of this collage could not be read, so nothing was exported."
         }
     }
 }

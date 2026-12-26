@@ -127,7 +127,7 @@ struct ReviewView: View {
         }
         .overlay { if model.busy { ProgressView("Sorting").padding(24).background(.regularMaterial, in: .rect(cornerRadius: Theme.corner)) } }
         .safeAreaInset(edge: .bottom) {
-            Button { model.make() } label: { Text("Make \(model.sorting.plans.count) collage(s)").frame(maxWidth: .infinity, minHeight: 36) }
+            Button { model.make() } label: { Text("Make \(count(model.sorting.plans.count, "collage"))").frame(maxWidth: .infinity, minHeight: 36) }
                 .buttonStyle(.borderedProminent)
                 .disabled(model.sorting.groups.isEmpty || model.busy)
                 .accessibilityIdentifier("make")
@@ -156,7 +156,7 @@ struct ReviewView: View {
     private func group(_ g: SortGroup) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("\(title(g)), \(g.photos.count) photos").font(.subheadline.weight(.medium))
+                Text("\(title(g)), \(count(g.photos.count, "photo"))").font(.subheadline.weight(.medium))
                 Spacer()
                 Menu {
                     let others = model.sorting.groups.filter { $0.id != g.id }
@@ -296,7 +296,7 @@ struct ResultsView: View {
             }
             .labelStyle(.iconOnly)
             .frame(minHeight: Theme.tap)
-            if !choices[n].tray.isEmpty { Text("\(choices[n].tray.count) photo(s) did not fit and wait in this collage's tray.").font(.caption).foregroundStyle(.secondary) }
+            if !choices[n].tray.isEmpty { Text(count(choices[n].tray.count, "photo") + " did not fit. Find them under the collage in the editor.").font(.caption).foregroundStyle(.secondary) }
         }
         .frame(maxWidth: .infinity)
     }

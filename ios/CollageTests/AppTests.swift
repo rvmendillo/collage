@@ -1,6 +1,7 @@
 import CollageKit
 import CoreGraphics
 import ImageIO
+import Photos
 import Testing
 import UIKit
 import UniformTypeIdentifiers
@@ -182,6 +183,8 @@ private func props(_ d: Data) -> [CFString: Any] { CGImageSourceCopyPropertiesAt
         p.add([gone])
         let (q, left) = Library.adopt(p)
         #expect(left == 1 && q == p)
+        #expect(Library.list(since: nil).isEmpty)
+        #expect(PHPhotoLibrary.authorizationStatus(for: .readWrite) == .notDetermined, "only the whole gallery mode asks")
     }
 }
 

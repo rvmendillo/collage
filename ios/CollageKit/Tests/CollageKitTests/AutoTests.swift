@@ -198,6 +198,12 @@ import Testing
         func change(_ people: Bool) -> Double { zip(at(Grade.table(from: s, to: t, strength: 1, people: people), 20, 15, 12), [20.0 / 24, 15.0 / 24, 12.0 / 24]).reduce(0) { $0 + abs($1.0 - $1.1) } }
         #expect(change(true) < change(false) * 0.6)
     }
+    @Test func aFaceNobodyFoundDoesNotTurnGray() {
+        // a sunset pulled toward a blue scene
+        let k = Grade.table(from: ToneStats(l: 60, a: 14, b: 38, spread: 15, chroma: 42), to: ToneStats(l: 50, a: -4, b: -6, spread: 20, chroma: 26), strength: 0.7, people: false)
+        let c = at(k, 19, 14, 11)
+        #expect(c[0] - c[2] > 0.16, "without protection it is 0.12")
+    }
     @Test func scopes() throws {
         var a = asset("a"), b = asset("b"), c = asset("c")
         a.info.tone.l = 20; b.info.tone.l = 40; c.info.tone.l = 90

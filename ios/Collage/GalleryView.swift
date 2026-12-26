@@ -231,7 +231,7 @@ struct GalleryView: View {
         }
         .disabled(model.saving > 0)
         .safeAreaInset(edge: .bottom) {
-            Button { Task { await model.save(to: store); onDone() } } label: { Text("Save \(model.kept) collage(s)").frame(maxWidth: .infinity, minHeight: 36) }
+            Button { Task { await model.save(to: store); onDone() } } label: { Text("Save \(count(model.kept, "collage"))").frame(maxWidth: .infinity, minHeight: 36) }
                 .buttonStyle(.borderedProminent)
                 .disabled(model.kept == 0 || model.saving > 0 || model.sorting)
                 .accessibilityIdentifier("gallery-save")
@@ -241,7 +241,7 @@ struct GalleryView: View {
         .toolbar { Button("Sorting", systemImage: "slider.horizontal.3") { settings = true } }
     }
     private var summary: String {
-        "\(model.done) photos looked at, \(model.plans.count) collages, \(model.aside) photos set aside." + (model.unread > 0 ? " \(model.unread) could not be read." : "")
+        "\(count(model.done, "photo")) looked at, \(count(model.plans.count, "collage")), \(count(model.aside, "photo")) set aside." + (model.unread > 0 ? " \(model.unread) could not be read." : "")
     }
     private func event(_ e: GalleryEvent) -> some View {
         VStack(alignment: .leading, spacing: 8) {

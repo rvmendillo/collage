@@ -81,7 +81,7 @@ public enum Grade {
     public static let size = 25
 
     /// A lookup table (red fastest, RGBA floats) that moves a photo toward a target. Every step is limited, so a photo
-    /// keeps its character. Where people were found, skin hues change less.
+    /// keeps its character. Skin hues change less, most of all where people were found.
     public static func table(from s: ToneStats, to t: ToneStats, strength: Double, people: Bool) -> [Float] {
         func hold(_ v: Double, _ lo: Double, _ hi: Double) -> Double { min(hi, max(lo, v)) }
         let k = hold(strength, 0, 1)
@@ -96,7 +96,7 @@ public enum Grade {
                     let r = Double(ri) / Double(n - 1), g = Double(gi) / Double(n - 1), b = Double(bi) / Double(n - 1)
                     let (l, x, y) = Lab.from(r, g, b)
                     var w = k
-                    if people { w *= 1 - 0.65 * skin(l, x, y) }
+                    w *= 1 - (people ? 0.65 : 0.33) * skin(l, x, y) // people are not always found
                     // black stays black and white stays white: shifts fade out at both ends
                     let mid = min(1, min(l, 100 - l) / 25)
                     let l2 = l + w * mid * ((s.l - l) * (1 - contrast) + dl)
