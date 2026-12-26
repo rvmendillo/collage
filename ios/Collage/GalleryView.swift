@@ -33,7 +33,8 @@ import SwiftUI
     @ObservationIgnored private var scanned: [Asset] = []
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var making: Set<Int> = []
-    @ObservationIgnored private var version = 0
+    /// Goes up when the collages must be made again.
+    private(set) var version = 0
 
     static func key(_ event: Int, _ plan: Int) -> String { "\(event)-\(plan)" }
     var plans: [(event: Int, plan: Int)] { events.flatMap { e in e.sorting.plans.indices.map { (e.id, $0) } } }
@@ -86,7 +87,7 @@ import SwiftUI
         sorting = true
         let p = scanned, o = options
         let e = await Task.detached(priority: .userInitiated) { Gallery.sort(p, o) }.value
-        events = e.reversed() // newest first
+        events = e.filter { !$0.mixed }.reversed() + e.filter(\.mixed) // newest first
         chosen = [:]; skipped = []
         clear()
         sorting = false
@@ -240,7 +241,7 @@ struct GalleryView: View {
             }
         }
         // made when it comes on screen, and again when the size or the colors change
-        .task(id: model.made[e.id] == nil) { await model.make(e.id) }
+        .task(id: model.version) { await model.make(e.id) }
     }
     @ViewBuilder private func tile(_ e: Int, _ i: Int) -> some View {
         let key = GalleryModel.key(e, i), on = !model.skipped.contains(key)

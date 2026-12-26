@@ -29,7 +29,7 @@ targets:
         CFBundleDisplayName: Collage
         CFBundleShortVersionString: "1.0.0"
         CFBundleVersion: "1"
-        NSPhotoLibraryAddUsageDescription: Saves the collages you export to your photo library. The app cannot see your other photos.
+        NSPhotoLibraryAddUsageDescription: Saves the collages you export to your photo library.
         NSPhotoLibraryUsageDescription: Whole gallery looks through your photos on this device to group them into collages. Nothing is uploaded or changed.
         UILaunchScreen: {}
         UIApplicationSupportsIndirectInputEvents: true
