@@ -1,0 +1,13 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+*.xcodeproj/
+*.xcresult/
+*.ipa
+xcuserdata/
+node_modules/
+__pycache__/
+# Personal photos never belong in this public repository.
+/samples/
+/photos/
