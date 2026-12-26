@@ -127,7 +127,7 @@ private func props(_ d: Data) -> [CFString: Any] { CGImageSourceCopyPropertiesAt
         if frame.hasPrefix("larger") { try p.nest([1], frame: "slashes-3") }
         p.look = Look(scope: .all, source: .preset(.warm), strength: 1)
         let bank = ImageBank(side: 1400)
-        await bank.load(p)
+        await bank.load(p, for: UUID())
         let pics = bank.images(p)
         let seen = image(600, 750) { c in
             c.translateBy(x: 0, y: 750); c.scaleBy(x: 1, y: -1)

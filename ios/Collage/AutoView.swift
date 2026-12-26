@@ -15,16 +15,20 @@ import SwiftUI
     var chosen: [Int] = []
     private(set) var busy = false
     @ObservationIgnored private var run = 0
+    /// The sorting as the app made it, to know whether the user changed it.
+    @ObservationIgnored private var untouched = Sorting(groups: [], aside: [])
 
     func add(_ a: [Asset]) {
         photos += a
         for x in a { byID[x.id] = x }
         step = .review
-        sort()
+        guard sorting != untouched else { sort(); return }
+        let o = options // keep the user's groups, and sort only the new photos
+        work({ Sorter.sort(a, o) }) { self.sorting.append($0) }
     }
     func sort() {
         let p = photos, o = options
-        work({ Sorter.sort(p, o) }) { self.sorting = $0 }
+        work({ Sorter.sort(p, o) }) { self.sorting = $0; self.untouched = $0 }
     }
     func make() {
         let s = sorting, p = photos, z = size, l = look
@@ -101,6 +105,7 @@ struct ReviewView: View {
     let model: AutoModel
     @Binding var source: ImportSource?
     @State private var settings = false
+    @State private var moving: String?
 
     var body: some View {
         ScrollView {
@@ -134,10 +139,17 @@ struct ReviewView: View {
             Button("Sorting", systemImage: "slider.horizontal.3") { settings = true }.accessibilityIdentifier("sorting")
         }
         .sheet(isPresented: $settings) { SortSettings(model: model) }
+        .confirmationDialog(model.byID[moving ?? ""]?.name ?? "Photo", isPresented: Binding(get: { moving != nil }, set: { if !$0 { moving = nil } }), titleVisibility: .visible) {
+            if let id = moving {
+                ForEach(model.sorting.groups.filter { !$0.photos.contains(id) }) { g in Button("Move to \(title(g))") { model.sorting.move(id, to: g.id) } }
+                Button("New group") { model.sorting.move(id, to: nil) }
+                if !model.sorting.aside.contains(where: { $0.photo == id }) { Button("Set aside") { model.sorting.setAside(id) } }
+            }
+        }
     }
     private var summary: String {
         let s = model.sorting
-        return "\(s.photos.count) photos: \(s.photos.count - s.aside.count) in collages, \(s.aside.count) set aside. Drag a photo to another group, or use its menu."
+        return "\(s.photos.count) photos: \(s.photos.count - s.aside.count) in collages, \(s.aside.count) set aside. Drag a photo to another group, or tap it to move it."
     }
     private func title(_ g: SortGroup) -> String { "Group \((model.sorting.groups.firstIndex { $0.id == g.id } ?? 0) + 1)" }
 
@@ -157,7 +169,7 @@ struct ReviewView: View {
                 } label: { Image(systemName: "ellipsis.circle").font(.title3).frame(width: Theme.tap, height: Theme.tap) }
                     .accessibilityLabel("Change \(title(g))")
             }
-            ScrollView(.horizontal) { HStack { ForEach(g.photos, id: \.self) { photo($0, in: g.id) } } }
+            ScrollView(.horizontal) { HStack { ForEach(g.photos, id: \.self) { photo($0) } } }
         }
         .contentShape(.rect)
         .dropDestination(for: String.self) { ids, _ in
@@ -165,15 +177,16 @@ struct ReviewView: View {
             return true
         }
     }
-    @ViewBuilder private func photo(_ id: String, in group: UUID?) -> some View {
+    /// Tap for the choices, or hold and drag to another group.
+    @ViewBuilder private func photo(_ id: String) -> some View {
         if let a = model.byID[id] {
-            Menu {
-                ForEach(model.sorting.groups.filter { $0.id != group }) { g in Button("Move to \(title(g))") { model.sorting.move(id, to: g.id) } }
-                Button("New group", systemImage: "plus") { model.sorting.move(id, to: nil) }
-                if group != nil { Button("Set aside", systemImage: "tray.and.arrow.down") { model.sorting.setAside(id) } }
-            } label: { Thumb(asset: a) }
+            Thumb(asset: a)
+                .onTapGesture { moving = id }
                 .draggable(id)
+                .accessibilityElement()
                 .accessibilityLabel(a.name)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { moving = id }
         }
     }
     private var aside: some View {
@@ -182,7 +195,7 @@ struct ReviewView: View {
             Text("These are not used. Tap one to bring it back.").font(.caption).foregroundStyle(.secondary)
             ForEach(model.sorting.aside) { s in
                 HStack {
-                    photo(s.photo, in: nil)
+                    photo(s.photo)
                     VStack(alignment: .leading) {
                         Text(model.byID[s.photo]?.name ?? "").font(.subheadline)
                         Text(s.reason.title).font(.caption).foregroundStyle(.secondary)

@@ -2,7 +2,7 @@
 
 ## Auto collage
 1. Tap **Auto collage** and pick any photos, from Photos or Files.
-2. Check the groups. Photos that do not match are under **Set aside**, with the reason. Drag a photo to another group, or tap it for its menu. A group's menu can split it, merge it, make it a separate collage, or put it in the same larger collage as another group.
+2. Check the groups. Photos that do not match are under **Set aside**, with the reason. Drag a photo to another group, or tap it to move it. A group's menu can split it, merge it, make it a separate collage, or put it in the same larger collage as another group.
 3. **Sorting** (slider icon) sets how alike photos must be, how many go in one collage, and what is set aside.
 4. Tap **Make**. Swipe a collage, or use the arrows, for other choices. **Size** and **Color scheme** change all of them.
 5. **Save all**, or **Save all and edit** to open one.

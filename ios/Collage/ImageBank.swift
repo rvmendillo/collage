@@ -11,6 +11,8 @@ import SwiftUI
     private var last: [String: Pic] = [:]
     @ObservationIgnored private var raw: [String: Pic] = [:]
     @ObservationIgnored private let side: Int
+    /// What each preview on screen shows. Only the rest may be forgotten.
+    @ObservationIgnored private var shown: [UUID: Set<Key>] = [:]
 
     init(side: Int) { self.side = side }
 
@@ -25,8 +27,10 @@ import SwiftUI
     func images(_ p: Project) -> [[Int]: Pic] {
         Self.keys(p).compactMapValues { pics[$0] ?? last[$0.file] }
     }
-    func load(_ p: Project) async {
+    func load(_ p: Project, for view: UUID) async {
         let keys = Set(Self.keys(p).values)
+        shown[view] = keys
+        defer { trim() }
         for k in keys where pics[k] == nil {
             if Task.isCancelled { return }
             let side = side, had = raw[k.file]
@@ -38,9 +42,13 @@ import SwiftUI
             raw[k.file] = r; pics[k] = g; last[k.file] = g
         }
     }
-    /// Forgets what this project no longer shows.
-    func trim(_ p: Project) {
-        let keys = Set(Self.keys(p).values), files = Set(p.assets.values.map(\.file))
+    func release(_ view: UUID) { shown[view] = nil }
+
+    /// Above about 200 MB, forgets the pictures that are not on screen.
+    private func trim() {
+        func size(_ p: Pic) -> Int { p.cg.bytesPerRow * p.cg.height }
+        guard pics.values.reduce(0, { $0 + size($1) }) + raw.values.reduce(0, { $0 + size($1) }) > 200_000_000 else { return }
+        let keys = shown.values.reduce(into: Set<Key>()) { $0.formUnion($1) }, files = Set(keys.map(\.file))
         pics = pics.filter { keys.contains($0.key) }
         raw = raw.filter { files.contains($0.key) }
         last = last.filter { files.contains($0.key) }
@@ -52,6 +60,7 @@ struct CollagePreview: View {
     let project: Project
     let bank: ImageBank
     var placeholders = true
+    @State private var id = UUID()
 
     var body: some View {
         let images = bank.images(project)
@@ -62,8 +71,9 @@ struct CollagePreview: View {
         }
         .aspectRatio(project.size.aspect, contentMode: .fit)
         .task(id: Set(ImageBank.keys(project).values)) {
-            await bank.load(project)
+            await bank.load(project, for: id)
         }
+        .onDisappear { bank.release(id) }
     }
 }
 

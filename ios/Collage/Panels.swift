@@ -27,12 +27,13 @@ struct PhotoPanel: View {
                 ScrollView(.horizontal) {
                     HStack { ForEach(model.project.tray.compactMap { model.project.assets[$0] }) { a in
                         Button { place(a) } label: { Thumb(asset: a) }.buttonStyle(.plain).accessibilityLabel(a.name)
+                            .contextMenu { Button("Remove from this collage", systemImage: "trash", role: .destructive) { model.change { $0.forget(a.id) } } }
                     } }
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .photoImporter($source, limit: replacing == nil ? nil : 1) { photos in
+        .photoImporter($source, limit: model.selection == nil ? nil : 1) { photos in
             let slot = replacing
             replacing = nil
             model.change { p in
@@ -135,7 +136,7 @@ struct BorderPanel: View {
         Binding(get: { model.collage.style[keyPath: k] }, set: { v in let at = model.at; var s = model.collage.style; s[keyPath: k] = v; model.live { $0.setStyle(at, s) } })
     }
     private func color(_ k: WritableKeyPath<Style, RGBA>) -> Binding<Color> {
-        Binding(get: { Color(model.collage.style[keyPath: k]) }, set: { v in let at = model.at; var s = model.collage.style; s[keyPath: k] = RGBA(v); model.change { $0.setStyle(at, s) } })
+        Binding(get: { Color(model.collage.style[keyPath: k]) }, set: { v in let at = model.at; var s = model.collage.style; s[keyPath: k] = RGBA(v); model.live { $0.setStyle(at, s) } })
     }
     private func row(_ title: String, _ k: WritableKeyPath<Style, Double>, _ top: Double) -> some View {
         VStack(alignment: .leading, spacing: 0) {

@@ -116,6 +116,16 @@ import Testing
         s.move("nobody", to: b); check(s, photos)
         s.move("a2", to: UUID()); check(s, photos)
     }
+    @Test func morePhotosLeaveTheGroupsAsTheyAre() {
+        let a = (0..<4).map { shot("a\($0)", scene: 2, $0) }, b = (0..<20).map { shot("b\($0)", scene: 9, $0) }
+        var o = SortOptions(); o.filters = []
+        var s = Sorter.sort(a, o)
+        s.setAside("a1")
+        let before = s.groups
+        s.append(Sorter.sort(b, o))
+        check(s, a + b)
+        #expect(Array(s.groups.prefix(before.count)) == before && s.plans.count == 2)
+    }
     @Test func projectsHoldEveryGroupedPhoto() {
         let photos = (0..<20).map { shot("p\($0)", scene: 3, $0) } + (0..<3).map { shot("q\($0)", scene: 12, $0, hour: 9000, people: false) }
         var o = SortOptions(); o.filters = []

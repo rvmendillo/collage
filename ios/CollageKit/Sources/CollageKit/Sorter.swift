@@ -122,6 +122,15 @@ public struct Sorting: Codable, Hashable, Sendable {
         groups[i].larger = n; groups[j].larger = n
         tidy()
     }
+    /// Adds another sorted selection, leaving the groups as they are.
+    public mutating func append(_ o: Sorting) {
+        let base = (groups.compactMap(\.larger).max() ?? -1) + 1, have = Set(photos)
+        groups += o.groups.map { g in
+            SortGroup(id: g.id, photos: g.photos.filter { !have.contains($0) }, larger: g.larger.map { $0 + base })
+        }
+        aside += o.aside.filter { !have.contains($0.photo) }
+        tidy()
+    }
     /// The collages to make: each entry is one collage, or the groups of one larger collage.
     public var plans: [[SortGroup]] {
         var out: [[SortGroup]] = [], at: [Int: Int] = [:]

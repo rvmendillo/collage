@@ -284,6 +284,13 @@ public struct Project: Codable, Hashable, Identifiable, Sendable {
         let used = Set(root.assets)
         for a in new where !used.contains(a.id) { toTray(.photo(PlacedPhoto(a.id))) }
     }
+    /// Lets go of a photo that waits in the tray.
+    public mutating func forget(_ asset: String) {
+        guard tray.contains(asset), !root.assets.contains(asset) else { return }
+        tray.removeAll { $0 == asset }
+        assets[asset] = nil
+        if look.source == .reference(asset) { look.source = .photos }
+    }
     /// Makes photos known to the project, without placing them.
     public mutating func learn(_ new: [Asset]) { for a in new where assets[a.id] == nil { assets[a.id] = a } }
 

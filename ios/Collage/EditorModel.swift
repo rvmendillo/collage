@@ -13,6 +13,7 @@ import SwiftUI
     var inner = false
     var message: String?
     @ObservationIgnored private var before: Project?
+    @ObservationIgnored private var rest: Task<Void, Never>?
     @ObservationIgnored private let save: (Project) -> Void
 
     init(_ p: Project, save: @escaping (Project) -> Void) { project = p; self.save = save }
@@ -26,6 +27,7 @@ import SwiftUI
 
     /// One change that can be undone.
     func change(_ f: (inout Project) throws -> Void) {
+        settle()
         var p = project
         do { try f(&p) } catch EditError.tooDeep { message = "A collage inside a collage cannot hold another one."; return } catch { return }
         guard p != project else { return }
@@ -38,8 +40,14 @@ import SwiftUI
     func live(_ f: (inout Project) -> Void) {
         if before == nil { before = project }
         f(&project)
+        rest?.cancel()
+        rest = Task { // a color picker never says that it is done
+            try? await Task.sleep(for: .seconds(1.5))
+            if !Task.isCancelled { settle() }
+        }
     }
     func settle() {
+        rest?.cancel()
         guard let b = before else { return }
         before = nil
         guard b != project else { return }

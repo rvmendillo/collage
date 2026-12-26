@@ -51,6 +51,8 @@ import Testing
         #expect(p.content([1]) != .empty && whole(p))
         p.add([asset("more")])
         #expect(p.tray.contains("more") && whole(p))
+        p.forget("more"); p.forget("p2")
+        #expect(p.assets["more"] == nil && p.assets["p2"] != nil && whole(p))
         try p.place("p2", [2]) // its own cell
         #expect(whole(p))
     }
