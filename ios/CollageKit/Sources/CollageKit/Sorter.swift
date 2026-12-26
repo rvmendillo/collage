@@ -144,7 +144,8 @@ public struct Sorting: Codable, Hashable, Sendable {
 }
 
 public enum Sorter {
-    public static func sort(_ photos: [Asset], _ opt: SortOptions = SortOptions(), _ tune: Tuning = Tuning()) -> Sorting {
+    /// `always`: when nothing matches, the closest pair still makes a collage.
+    public static func sort(_ photos: [Asset], _ opt: SortOptions = SortOptions(), _ tune: Tuning = Tuning(), always: Bool = true) -> Sorting {
         var aside: [SetAside] = [], keep: [Asset] = []
         for p in photos {
             if let r = fault(p, opt, tune) { aside.append(SetAside(photo: p.id, reason: r)) } else { keep.append(p) }
@@ -161,7 +162,10 @@ public enum Sorter {
             }
             keep = best
         }
-        guard keep.count > 1 else { return Sorting(groups: keep.isEmpty ? [] : [SortGroup(photos: keep.map(\.id))], aside: aside) }
+        guard keep.count > 1 else {
+            if always || keep.isEmpty { return Sorting(groups: keep.isEmpty ? [] : [SortGroup(photos: keep.map(\.id))], aside: aside) }
+            return Sorting(groups: [], aside: aside + keep.map { SetAside(photo: $0.id, reason: .noMatch) })
+        }
 
         let n = keep.count
         var d = [[Double]](repeating: [Double](repeating: 0, count: n), count: n)
@@ -177,14 +181,14 @@ public enum Sorter {
             var best = (Double.infinity, 0, 0)
             for i in sets.indices { for j in 0..<i { let v = link(sets[i], sets[j]); if v < best.0 { best = (v, j, i) } } }
             // nothing matches at this strictness: still join the closest pair, so there is always a collage
-            guard best.0 <= limit || !sets.contains(where: { $0.count > 1 }) else { break }
+            guard best.0 <= limit || always && !sets.contains(where: { $0.count > 1 }) else { break }
             sets[best.1] += sets.remove(at: best.2)
         }
         // a photo on its own joins the nearest group if it is close enough, or is set aside
         var groups = sets.filter { $0.count > 1 }
         for s in sets where s.count == 1 {
-            let near = groups.indices.min { link(groups[$0], s) < link(groups[$1], s) }!
-            if !opt.filters.contains(.noMatch) || link(groups[near], s) <= limit * 1.1 { groups[near] += s } else {
+            let near = groups.indices.min { link(groups[$0], s) < link(groups[$1], s) } ?? -1
+            if near >= 0, !opt.filters.contains(.noMatch) || link(groups[near], s) <= limit * 1.1 { groups[near] += s } else {
                 aside.append(SetAside(photo: keep[s[0]].id, reason: .noMatch))
             }
         }

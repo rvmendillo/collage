@@ -16,6 +16,8 @@ struct HomeView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: Theme.gap)], spacing: Theme.gap) {
                     Button { path = [.auto] } label: { Card("Auto collage", "Pick any photos. The app sorts them and makes the collages.", "wand.and.stars", main: true) }
                         .accessibilityIdentifier("auto-collage")
+                    Button { path = [.gallery] } label: { Card("Whole gallery", "Make collages from all your photos, day by day.", "photo.stack") }
+                        .accessibilityIdentifier("whole-gallery")
                     Menu { SourceButtons(source: $source) } label: { Card("New collage", "Pick the photos and choose a frame.", "rectangle.3.group") }
                         .accessibilityIdentifier("new-collage")
                     Button { composing = true } label: { Card("Larger collage", "Put several collages together in one.", "square.grid.2x2") }
@@ -40,6 +42,7 @@ struct HomeView: View {
             .navigationDestination(for: Route.self) { r in
                 switch r {
                 case .editor(let id): if let p = store.project(id) { EditorView(project: p) }
+                case .gallery: GalleryView { path = [] }
                 case .auto: AutoView { path = $0.map { [.editor($0)] } ?? [] }
                 }
             }

@@ -7,8 +7,21 @@ struct EditorView: View {
     @State private var model: EditorModel?
 
     var body: some View {
-        Group { if let model { Editor(model: model) } else { ProgressView() } }
-            .onAppear { if model == nil { model = EditorModel(project) { store.save($0) } } }
+        Group { if let model { Editor(model: model) } else { ProgressView(project.assets.values.contains(where: \.isLinked) ? "Getting the photos" : "") } }
+            .task {
+                guard model == nil else { return }
+                var p = project
+                var left = 0
+                if p.assets.values.contains(where: \.isLinked) {
+                    // photos of the gallery are copied into the app when a collage is first opened
+                    let old = p
+                    (p, left) = await Task.detached(priority: .userInitiated) { Library.adopt(old) }.value
+                    if p != old { store.save(p) }
+                }
+                let m = EditorModel(p) { store.save($0) }
+                if left > 0 { m.message = "\(left) photo(s) could not be copied from your library now. They still show while they are in it." }
+                model = m
+            }
     }
 }
 
@@ -79,7 +92,7 @@ private struct Editor: View {
             Button("Save") { let n = name.trimmingCharacters(in: .whitespaces); if !n.isEmpty { model.change { $0.name = n } } }
             Button("Cancel", role: .cancel) {}
         }
-        .alert("Not possible", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {} message: { Text(model.message ?? "") }
+        .alert("Note", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {} message: { Text(model.message ?? "") }
         .onDisappear { model.settle() }
     }
 

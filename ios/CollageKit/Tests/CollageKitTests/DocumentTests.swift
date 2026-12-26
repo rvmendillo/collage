@@ -104,6 +104,13 @@ import Testing
         p.arrange([], choice: 1)
         #expect(whole(p) && p.root.assets.count == 4)
     }
+    @Test func linkedPhotosGetACopy() {
+        var p = project(), a = asset("lib"); a.file = "ph:1/L0"; a.info.print = [1, 2]
+        p.add([a])
+        #expect(p.assets["lib"]?.isLinked == true && p.assets["lib"]?.info.print == [])
+        p.relink("lib", file: "x.jpg", width: 30, height: 40)
+        #expect(p.assets["lib"]?.isLinked == false && p.files.contains("x.jpg"))
+    }
     @Test func customSizeIsHeld() {
         let s = CanvasSize.custom(1, 99999)
         #expect(s.width == 320 && s.height == 4096)

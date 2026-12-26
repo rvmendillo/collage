@@ -119,6 +119,24 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(any(app, "cell-3-2").exists)
     }
 
+    /// Reads the whole library of the simulator, with the real permission prompt.
+    @MainActor func testWholeGallery() {
+        let app = start()
+        wait(any(app, "whole-gallery"), "whole-gallery", app)
+        any(app, "whole-gallery").tap()
+        wait(any(app, "scan-start"), "scan-start", app)
+        shot("gallery-start")
+        any(app, "scan-start").tap()
+        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if alert.waitForExistence(timeout: 15) { alert.buttons.matching(NSPredicate(format: "label CONTAINS 'Full Access'")).firstMatch.tap() }
+        wait(any(app, "gallery-save"), "gallery-results", app, 200)
+        sleep(4); shot("gallery-results")
+        XCTAssertTrue(any(app, "gallery-save").isEnabled, any(app, "gallery-summary").label)
+        any(app, "gallery-save").tap()
+        wait(app.staticTexts["Your collages"], "home-after-gallery", app, 60)
+        sleep(2); shot("home-after-gallery")
+    }
+
     @MainActor func testAutoCollage() {
         let app = start(["UITEST_AUTO": "12"])
         wait(any(app, "auto-collage"), "home", app)

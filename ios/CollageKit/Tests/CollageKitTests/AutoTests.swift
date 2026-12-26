@@ -147,6 +147,35 @@ import Testing
     }
 }
 
+@Suite struct GalleryTests {
+    @Test func aWholeGalleryBecomesEvents() {
+        var photos: [Asset] = []
+        for day in 0..<40 { // each day: 30 photos of two scenes, and one odd photo
+            for i in 0..<30 { photos.append(shot("d\(day)-\(i)", scene: day % 6 + (i % 2) * 7, i, hour: Double(day * 48) + Double(i) * 0.05)) }
+            photos.append(shot("odd\(day)", scene: 14, day, hour: Double(day * 48) + 1, people: false))
+        }
+        var none = shot("undated", scene: 14, 1, people: false); none.info.taken = nil
+        photos.append(none)
+        var o = SortOptions(); o.filters = [.noMatch]
+        let e = Gallery.sort(photos.shuffled(), o)
+        #expect(e.flatMap(\.sorting.photos).sorted() == photos.map(\.id).sorted(), "every photo is in one place")
+        #expect(e.filter { !$0.mixed }.count == 40)
+        #expect(e.filter { !$0.mixed }.allSatisfy { !$0.sorting.groups.isEmpty && $0.from! <= $0.to! })
+        #expect(e.filter(\.mixed).flatMap(\.sorting.groups).flatMap(\.photos).contains("undated"), "odd photos that are alike still meet")
+        #expect(Gallery.sort([]).isEmpty && Gallery.sort([photos[0]], o)[0].sorting.groups.isEmpty)
+    }
+    @Test func aBusyDayIsSplit() {
+        let photos = (0..<700).map { shot("p\($0)", scene: 3, $0, hour: Double($0) * 0.01) }
+        let e = Gallery.events(photos)
+        #expect(e.allSatisfy { $0.count <= 120 && $0.count > 10 } && e.flatMap { $0.map(\.id) } == photos.map(\.id))
+    }
+    @Test func differentPhotosAreNotForcedTogether() {
+        let photos = (0..<4).map { shot("x\($0)", scene: $0 * 3, hour: Double($0) * 5000, people: $0 % 2 == 0) }
+        let e = Gallery.sort(photos)
+        #expect(e.flatMap(\.sorting.groups).isEmpty && e.flatMap(\.sorting.aside).count == 4)
+    }
+}
+
 @Suite struct ToneTests {
     @Test func labGoesBothWays() {
         for (r, g, b) in [(0.1, 0.5, 0.9), (1.0, 1, 1), (0, 0, 0), (0.8, 0.6, 0.5)] {

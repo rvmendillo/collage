@@ -14,3 +14,12 @@ Chosen:
 - Skin protection works on skin hues, in photos where people were found, instead of a cut-out mask. It leaves no halo around people. Sand and wood in those photos also change less.
 - Sorting thresholds are in one place (`Tuning`). They are first estimates and need tuning on real photo sets.
 - When no photos match at the chosen strictness, sorting relaxes to the closest pair, so a selection of two usable photos or more always gives a collage.
+
+## 2026-12-26, more frames and the whole gallery
+
+Requested: more creative frames; import the whole gallery and auto-collage it.
+
+Chosen:
+- The gallery is split by time (gaps of 8 hours) before sorting, so that a library of thousands of photos can be sorted and each collage tells of one occasion.
+- Saved gallery collages link to the library and copy their photos when first opened. Copying all of them at once could take gigabytes.
+- Read access to the library is asked for in this mode only.

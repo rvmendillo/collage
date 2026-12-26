@@ -30,14 +30,18 @@ enum AssetStore {
               let img = thumbnail(src, longSide) else { throw ImportError.unreadable }
         var info = Analyzer.analyze(img)
         details(src, into: &info)
+        return Asset(id: UUID().uuidString, file: try keep(img), name: name, width: img.width, height: img.height, info: info)
+    }
+    /// Writes the app's own copy of an image and returns its file name.
+    static func keep(_ img: CGImage) throws -> String {
         let clear = hasClearPixels(img)
-        let id = UUID().uuidString
-        let file = id + (clear ? ".png" : ".jpg")
+        let file = UUID().uuidString + (clear ? ".png" : ".jpg")
         try encode(img, png: clear, quality: 0.92).write(to: url(file), options: [.atomic, .completeFileProtection])
-        return Asset(id: id, file: file, name: name, width: img.width, height: img.height, info: info)
+        return file
     }
 
     static func load(_ file: String, side: Int) -> CGImage? {
+        if file.hasPrefix(Asset.linkedMark) { return Library.image(String(file.dropFirst(Asset.linkedMark.count)), side: side) }
         guard let src = CGImageSourceCreateWithURL(url(file) as CFURL, nil) else { return nil }
         return thumbnail(src, side)
     }

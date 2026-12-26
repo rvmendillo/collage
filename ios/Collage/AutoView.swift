@@ -138,7 +138,7 @@ struct ReviewView: View {
             Menu("Add photos", systemImage: "plus") { SourceButtons(source: $source) }
             Button("Sorting", systemImage: "slider.horizontal.3") { settings = true }.accessibilityIdentifier("sorting")
         }
-        .sheet(isPresented: $settings) { SortSettings(model: model) }
+        .sheet(isPresented: $settings) { SortSettings(options: model.options) { model.options = $0; model.sort() } }
         .confirmationDialog(model.byID[moving ?? ""]?.name ?? "Photo", isPresented: Binding(get: { moving != nil }, set: { if !$0 { moving = nil } }), titleVisibility: .visible) {
             if let id = moving {
                 ForEach(model.sorting.groups.filter { !$0.photos.contains(id) }) { g in Button("Move to \(title(g))") { model.sorting.move(id, to: g.id) } }
@@ -218,8 +218,11 @@ struct ReviewView: View {
 
 struct SortSettings: View {
     @Environment(\.dismiss) private var dismiss
-    let model: AutoModel
-    @State private var options = SortOptions()
+    let old: SortOptions
+    let use: (SortOptions) -> Void
+    @State private var options: SortOptions
+    init(options: SortOptions, use: @escaping (SortOptions) -> Void) { old = options; self.use = use; _options = State(initialValue: options) }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -238,10 +241,9 @@ struct SortSettings: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Sort again") { model.options = options; model.sort(); dismiss() }.disabled(options == model.options) }
+                ToolbarItem(placement: .confirmationAction) { Button("Sort again") { use(options); dismiss() }.disabled(options == old) }
             }
         }
-        .onAppear { options = model.options }
     }
 }
 

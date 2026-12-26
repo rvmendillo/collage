@@ -6,7 +6,7 @@ import Testing
     static let aspects = CanvasSize.presets.map(\.aspect)
 
     @Test func thereIsAFrameForEveryCount() {
-        #expect(Frames.all.count >= 40)
+        #expect(Frames.all.count >= 80)
         #expect(Set(Frames.all.map(\.id)).count == Frames.all.count)
         for n in 1...11 { #expect(!Frames.forCount(n).isEmpty, "\(n) photos") }
         #expect(Frames.maxCount == 11)
@@ -35,7 +35,9 @@ import Testing
     @Test(arguments: Frames.all.map(\.id)) func bordersRunOnlyBetweenCells(_ id: String) {
         let f = Frames.find(id), l = f.layout(aspect: 0.8)
         let lines = l.separators.flatMap { $0 }
-        if f.count > 1 { #expect(l.separators.allSatisfy { !$0.isEmpty }, "every cell touches another") }
+        let apart = ["arches", "bubbles", "prints"].contains { id.hasPrefix($0) } // these lie apart on the background
+        #expect(!apart || lines.isEmpty)
+        if f.count > 1, !apart { #expect(l.separators.allSatisfy { !$0.isEmpty }, "every cell touches another") }
         for s in lines {
             let p = s.flat()
             for edge in [p.allSatisfy { $0.x < 1e-6 }, p.allSatisfy { $0.x > 1 - 1e-6 }, p.allSatisfy { $0.y < 1e-6 }, p.allSatisfy { $0.y > 1 - 1e-6 }] {
@@ -56,7 +58,7 @@ import Testing
         guard let out = ProcessInfo.processInfo.environment["SHEET"] else { return }
         let sizes: [(Double, Double)] = [(160, 200), (160, 160), (200, 112)]
         var svg = "", y = 10.0
-        for f in Frames.all {
+        for f in Frames.all where f.family == .creative || ProcessInfo.processInfo.environment["SHEET_ALL"] != nil {
             var x = 10.0
             for (w, h) in sizes {
                 var p = Project(name: "", size: CanvasSize("", Int(w), Int(h)), root: Collage(frame: f.id))

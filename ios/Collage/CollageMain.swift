@@ -8,4 +8,4 @@ import SwiftUI
     }
 }
 
-enum Route: Hashable { case editor(UUID), auto }
+enum Route: Hashable { case editor(UUID), auto, gallery }

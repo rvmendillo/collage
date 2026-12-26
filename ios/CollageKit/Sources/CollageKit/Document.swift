@@ -145,6 +145,11 @@ public struct Asset: Codable, Hashable, Identifiable, Sendable {
     public var aspect: Double { height > 0 ? Double(width) / Double(height) : 1 }
     /// An image with see-through parts (kept as PNG) is a logo: it is shown whole, not cropped.
     public var isLogo: Bool { file.hasSuffix(".png") }
+    /// Files with this start are photos in the photo library, not copies in the app.
+    public static let linkedMark = "ph:"
+    public var isLinked: Bool { file.hasPrefix(Self.linkedMark) }
+    /// Without what only the sorting needs, to keep projects small.
+    var light: Asset { var a = self; a.info.print = []; a.info.thumb = []; return a }
 }
 
 public enum EditError: Error, Equatable { case tooDeep, noSuchSlot }
@@ -162,7 +167,7 @@ public struct Project: Codable, Hashable, Identifiable, Sendable {
 
     public init(id: UUID = UUID(), name: String, size: CanvasSize = CanvasSize.presets[0], root: Collage, look: Look = Look(), assets: [Asset] = [], tray: [String] = [], modified: Date = Date()) {
         self.id = id; self.name = name; self.size = size; self.root = root; self.look = look; self.modified = modified
-        self.assets = Dictionary(assets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        self.assets = Dictionary(assets.map { ($0.id, $0.light) }, uniquingKeysWith: { a, _ in a })
         self.tray = tray
     }
 
@@ -272,7 +277,7 @@ public struct Project: Codable, Hashable, Identifiable, Sendable {
     }
     /// Adds photos: into the empty cells in order, then into the tray.
     public mutating func add(_ new: [Asset]) {
-        for a in new { assets[a.id] = a }
+        for a in new { assets[a.id] = a.light }
         var free = photoSlots.filter { content($0) == .empty }
         for a in new {
             if free.isEmpty { toTray(.photo(PlacedPhoto(a.id))) } else { try? place(a.id, free.removeFirst()) }
@@ -292,7 +297,7 @@ public struct Project: Codable, Hashable, Identifiable, Sendable {
         if look.source == .reference(asset) { look.source = .photos }
     }
     /// Makes photos known to the project, without placing them.
-    public mutating func learn(_ new: [Asset]) { for a in new where assets[a.id] == nil { assets[a.id] = a } }
+    public mutating func learn(_ new: [Asset]) { for a in new where assets[a.id] == nil { assets[a.id] = a.light } }
 
     /// Turns a slot into a collage. A photo in it becomes its first photo.
     public mutating func nest(_ slot: [Int], frame: String) throws {
@@ -334,6 +339,12 @@ public struct Project: Codable, Hashable, Identifiable, Sendable {
         put(at, all[choice % all.count].collage)
     }
     public mutating func setSize(_ s: CanvasSize) { size = s; reframe([]) }
+    /// Points a photo at another file with the same picture.
+    public mutating func relink(_ asset: String, file: String, width: Int, height: Int) {
+        guard var a = assets[asset] else { return }
+        a.file = file; a.width = width; a.height = height
+        assets[asset] = a
+    }
     /// Every file this project needs.
     public var files: Set<String> { Set(assets.values.map(\.file)) }
 }

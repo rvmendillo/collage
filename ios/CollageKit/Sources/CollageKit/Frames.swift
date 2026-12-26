@@ -1,12 +1,13 @@
 import Foundation
 
 public enum Family: String, Codable, CaseIterable, Sendable {
-    case grid, slanted, curved, shapes, composite
+    case grid, slanted, curved, creative, shapes, composite
     public var title: String {
         switch self {
         case .grid: "Grid"
         case .slanted: "Slanted"
         case .curved: "Curved"
+        case .creative: "Creative"
         case .shapes: "Shapes"
         case .composite: "Larger"
         }
@@ -243,10 +244,164 @@ private func hexes(_ at: [Pt], _ aspect: Double) -> [Outline] {
     return at.map { hexagon(0.5 + ($0.x - mx) * r, 0.5 + ($0.y - my) * r * aspect, r, aspect) }
 }
 
+// MARK: Creative frames
+
+/// Four quarters around a shape in the middle. The shape is a ring of points that passes, in order, through its top,
+/// right, bottom and left points, at the given places in the ring.
+private func around(_ ring: [Pt], _ at: [Int]) -> [Outline] {
+    func run(_ i: Int, _ j: Int) -> [Pt] { i <= j ? Array(ring[i...j]) : Array(ring[i...]) + Array(ring[...j]) }
+    let t = Pt(ring[at[0]].x, 0), r = Pt(1, ring[at[1]].y), b = Pt(ring[at[2]].x, 1), l = Pt(0, ring[at[3]].y)
+    return [
+        Outline([Pt(0, 0), t] + run(at[3], at[0]).reversed() + [l]),
+        Outline([t, Pt(1, 0), r] + run(at[0], at[1]).reversed()),
+        Outline(ring),
+        Outline([Pt(0, 1), l] + run(at[2], at[3]).reversed() + [b]),
+        Outline([b] + run(at[1], at[2]).reversed() + [r, Pt(1, 1)]),
+    ]
+}
+/// Points in a square of side 1 around (0, 0), fitted into the canvas without stretching.
+private func fit(_ p: [Pt], _ size: Double, _ aspect: Double, at c: Pt = Pt(0.5, 0.5)) -> [Pt] {
+    let w = aspect <= 1 ? size : size / aspect, h = aspect <= 1 ? size * aspect : size
+    return p.map { Pt(c.x + $0.x * w, c.y + $0.y * h) }
+}
+/// A heart from its notch, clockwise. Point 32 is the tip.
+private let heart: [Pt] = (0..<64).map { k in
+    let a = Double(k) * .pi / 32
+    return Pt(0.5 * pow(sin(a), 3), -(13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) / 29 - 0.09)
+}
+/// A star from its top, clockwise.
+private func star(_ inner: Double) -> [Pt] {
+    (0..<10).map { k in
+        let a = Double(k) * .pi / 5, r = k % 2 == 0 ? 0.5 : inner
+        return Pt(r * sin(a), -r * cos(a))
+    }
+}
+private func cutAcross(_ p: [Pt], _ cuts: [(Pt, Pt)]) -> [[Pt]] { // for shapes that a line cuts into two parts at most
+    var out = [p]
+    for (a, b) in cuts { out = out.flatMap { q in let c = cut(q, a, b); return [c.left, c.right].filter { $0.count > 2 && abs(Outline.area($0)) > 1e-4 } } }
+    return out
+}
+/// The canvas cut by rays from a point.
+private func rays(_ c: Pt, _ n: Int, turn: Double) -> [Outline] {
+    func edge(_ a: Double) -> (Pt, Int) { // where a ray leaves the canvas, and on which side
+        let d = Pt(cos(a), sin(a))
+        var best = (Double.infinity, 0)
+        for (i, t) in [(-c.y) / d.y, (1 - c.x) / d.x, (1 - c.y) / d.y, (-c.x) / d.x].enumerated() where t > 1e-9 && t < best.0 { best = (t, i) }
+        return (c + d * best.0, best.1)
+    }
+    let corners = [Pt(1, 0), Pt(1, 1), Pt(0, 1), Pt(0, 0)] // after the top, right, bottom and left sides
+    return (0..<n).map { i in
+        let (p, s) = edge(turn + Double(i) * 2 * .pi / Double(n)), (q, e) = edge(turn + Double(i + 1) * 2 * .pi / Double(n))
+        var pts = [c, p], k = s
+        while k != e { pts.append(corners[k]); k = (k + 1) % 4 }
+        return Outline(pts + [q])
+    }
+}
+/// Bands between broken lines that run from left to right.
+private func broken(_ lines: [[Pt]]) -> [Outline] {
+    let all = [[Pt(0, 0), Pt(1, 0)]] + lines + [[Pt(0, 1), Pt(1, 1)]]
+    return (1..<all.count).map { Outline(all[$0 - 1] + all[$0].reversed()) }
+}
+private func zigzag(_ y: Double, _ amp: Double, _ n: Int) -> [Pt] { (0...n).map { Pt(Double($0) / Double(n), y + ($0 % 2 == 0 ? amp : -amp)) } }
+
+/// A jigsaw edge from a to b, with a knob to the left of the way (to the right when `out` is negative).
+private func jig(_ a: Pt, _ b: Pt, _ out: Double) -> [Cubic] {
+    let d = b - a, n = Pt(d.y, -d.x) * out
+    func p(_ t: Double, _ s: Double) -> Pt { a + d * t + n * s }
+    return [
+        Cubic(a, p(0.2, 0), p(0.46, -0.06), p(0.42, 0.06)),
+        Cubic(p(0.42, 0.06), p(0.39, 0.12), p(0.36, 0.2), p(0.5, 0.2)),
+        Cubic(p(0.5, 0.2), p(0.64, 0.2), p(0.61, 0.12), p(0.58, 0.06)),
+        Cubic(p(0.58, 0.06), p(0.54, -0.06), p(0.8, 0), b),
+    ]
+}
+private func puzzle(_ cols: Int, _ rows: Int) -> [Outline] {
+    func at(_ i: Int, _ j: Int) -> Pt { Pt(Double(i) / Double(cols), Double(j) / Double(rows)) }
+    func across(_ i: Int, _ j: Int) -> [Cubic]? { j == 0 || j == rows ? nil : jig(at(i, j), at(i + 1, j), (i + j) % 2 == 0 ? 0.9 : -0.9) }
+    func down(_ i: Int, _ j: Int) -> [Cubic]? { i == 0 || i == cols ? nil : jig(at(i, j), at(i, j + 1), (i + j) % 2 == 0 ? 0.9 : -0.9) }
+    func back(_ c: [Cubic]?) -> [Seg]? { c.map { $0.reversed().map(\.reversed.seg) } }
+    return (0..<cols * rows).map { k in
+        let i = k % cols, j = k / cols
+        return Outline(at(i, j), (across(i, j)?.map(\.seg) ?? [.line(at(i + 1, j))]) + (down(i + 1, j)?.map(\.seg) ?? [.line(at(i + 1, j + 1))])
+            + (back(across(i, j + 1)) ?? [.line(at(i, j + 1))]) + (back(down(i, j)) ?? [.line(at(i, j))]))
+    }
+}
+
+/// Windows with round tops, side by side on the background.
+private func arches(_ tops: [Double], _ aspect: Double) -> [Outline] {
+    let n = Double(tops.count), gap = 0.025, w = (1 - gap * (n + 1)) / n, k = 0.5522847498
+    return tops.enumerated().map { i, top in
+        let x = gap + Double(i) * (w + gap), r = w / 2, h = min(r * aspect, 0.4), y = top + h, z = 0.96
+        return Outline(Pt(x, z), [
+            .line(Pt(x, y)), .curve(Pt(x, y - k * h), Pt(x + r - k * r, top), Pt(x + r, top)),
+            .curve(Pt(x + r + k * r, top), Pt(x + w, y - k * h), Pt(x + w, y)), .line(Pt(x + w, z)),
+        ])
+    }
+}
+private func bubble(_ x: Double, _ y: Double, _ r: Double, _ aspect: Double) -> Outline { // in a square of side 1
+    let k = 0.5522847498
+    func p(_ a: Double, _ b: Double) -> Pt { fit([Pt(x - 0.5 + a * r, y - 0.5 + b * r)], 1, aspect)[0] }
+    return Outline(p(0, -1), [.curve(p(k, -1), p(1, -k), p(1, 0)), .curve(p(1, k), p(k, 1), p(0, 1)), .curve(p(-k, 1), p(-1, k), p(-1, 0)), .curve(p(-1, -k), p(-k, -1), p(0, -1))])
+}
+/// A disc in the middle of a ring of cells.
+private func target(_ n: Int, _ aspect: Double) -> [Outline] {
+    let steps = 12
+    func p(_ k: Int, _ r: Double) -> Pt { let a = Double(k) * 2 * .pi / Double(n * steps) - .pi / 2; return Pt(cos(a) * r, sin(a) * r) }
+    return [Outline(fit((0..<n * steps).map { p($0, 0.21) }, 0.94, aspect))] + (0..<n).map { i in
+        let k = i * steps...(i + 1) * steps
+        return Outline(fit(k.map { p($0, 0.5) } + k.reversed().map { p($0, 0.21) }, 0.94, aspect))
+    }
+}
+private func pie(_ n: Int, _ aspect: Double) -> [Outline] {
+    let steps = 12
+    return (0..<n).map { i in
+        Outline(fit([Pt(0, 0)] + (0...steps).map { k in
+            let a = Double(i * steps + k) * 2 * .pi / Double(n * steps) - .pi / 2
+            return Pt(cos(a) / 2, sin(a) / 2)
+        }, 0.94, aspect))
+    }
+}
+/// Prints lying at small angles.
+private func prints(_ at: [(Double, Double, Double, Double, Double)], _ aspect: Double) -> [Outline] { // x, y, w, h, degrees
+    at.map { x, y, w, h, deg in
+        let a = deg * .pi / 180
+        return Outline([(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)].map { i, j in
+            let u = i * w / 2, v = j * h / 2 / aspect // in units of the canvas width
+            return Pt(x + u * cos(a) - v * sin(a), y + (u * sin(a) + v * cos(a)) * aspect)
+        })
+    }
+}
+/// Each cell takes the golden part of what is left, turning inwards.
+private func golden(_ n: Int) -> [Outline] {
+    var out: [Outline] = [], b = Box.unit
+    let g = 0.55
+    for i in 0..<n - 1 {
+        switch i % 4 {
+        case 0: out.append(Outline(Box(b.x, b.y, b.w, b.h * g))); b = Box(b.x, b.y + b.h * g, b.w, b.h * (1 - g))
+        case 1: out.append(Outline(Box(b.x, b.y, b.w * g, b.h))); b = Box(b.x + b.w * g, b.y, b.w * (1 - g), b.h)
+        case 2: out.append(Outline(Box(b.x, b.y + b.h * (1 - g), b.w, b.h * g))); b = Box(b.x, b.y, b.w, b.h * (1 - g))
+        default: out.append(Outline(Box(b.x + b.w * (1 - g), b.y, b.w * g, b.h))); b = Box(b.x, b.y, b.w * (1 - g), b.h)
+        }
+    }
+    return out + [Outline(b)]
+}
+private func swirl(_ aspect: Double) -> [Outline] { // two halves that turn into each other
+    let a = Pt(0.5, 0), m = Pt(0.5, 0.5), z = Pt(0.5, 1)
+    let c = [Cubic(a, Pt(1.02, 0.02), Pt(1.02, 0.48), m), Cubic(m, Pt(-0.02, 0.52), Pt(-0.02, 0.98), z)]
+    return between([c])
+}
+private func slats(_ n: Int) -> [Outline] { // bands from corner to corner
+    paths((1..<n).reduce([canvas]) { got, i in
+        let k = 2 * Double(i) / Double(n), last = got.last!
+        let c = cut(last, Pt(0, k), Pt(k, 0))
+        return got.dropLast() + [c.left, c.right]
+    })
+}
+
 public enum Frames {
     private static let s3 = 3.0.squareRoot()
 
-    public static let all: [Frame] = grid + slanted + curved + shapes + composite
+    public static let all: [Frame] = grid + slanted + curved + creative + shapes + composite
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
     public static func find(_ id: String) -> Frame { byID[id] ?? all[0] }
     /// Frames for photos (the composite ones are for collages).
@@ -330,6 +485,64 @@ public enum Frames {
         Frame("arcs-4", "Arcs", .curved, 4) { _ in arcs4() },
         Frame("porthole-5", "Porthole", .curved, 5) { porthole($0) },
         Frame("barrel-6", "Ball", .curved, 6) { _ in barrel6() },
+    ]
+
+    static let creative: [Frame] = [
+        Frame("swirl-2", "Swirl", .creative, 2) { swirl($0) },
+        Frame("bolt-2", "Lightning", .creative, 2) { _ in
+            let m = [Pt(0.62, 0), Pt(0.40, 0.44), Pt(0.60, 0.56), Pt(0.38, 1)]
+            return [Outline([Pt(0, 0)] + m + [Pt(0, 1)]), Outline([Pt(1, 0), Pt(1, 1)] + m.reversed())]
+        },
+        Frame("zigzag-2", "Zigzag", .creative, 2) { _ in broken([zigzag(0.5, 0.05, 8)]) },
+        Frame("heart-2", "Broken heart", .creative, 2, full: false) { a in
+            let h = fit(heart, 0.94, a), z = [h[0], Pt(h[0].x + 0.06, 0.45), Pt(h[0].x - 0.06, 0.58), h[32]]
+            return [Outline(Array(h[32...]) + z), Outline(Array(h[0...32]) + z.dropFirst().dropLast().reversed())]
+        },
+        Frame("zigzag-3", "Zigzags", .creative, 3) { _ in broken([zigzag(0.33, 0.035, 6), zigzag(0.67, 0.035, 6)]) },
+        Frame("chevrons-3", "Arrows", .creative, 3) { _ in broken([0.42, 0.75].map { [Pt(0, $0 - 0.14), Pt(0.5, $0), Pt(1, $0 - 0.14)] }) },
+        Frame("arches-3", "Arches", .creative, 3, full: false) { arches([0.16, 0.05, 0.16], $0) },
+        Frame("fan-3", "Fan", .creative, 3) { _ in
+            let c = Pt(0.5, 1)
+            return [Outline([c, Pt(0, 1), Pt(0, 0), Pt(0.22, 0)]), Outline([c, Pt(0.22, 0), Pt(0.78, 0)]), Outline([c, Pt(0.78, 0), Pt(1, 0), Pt(1, 1)])]
+        },
+        Frame("heart-4", "Heart of four", .creative, 4, full: false) { a in
+            let h = fit(heart, 0.94, a)
+            return paths(cutAcross(Array(h[0...32]), [(Pt(0, 0.44), Pt(1, 0.44))]) + cutAcross(Array(h[32...]) + [h[0]], [(Pt(0, 0.44), Pt(1, 0.44))]))
+        },
+        Frame("envelope-4", "Envelope", .creative, 4) { _ in
+            let c = Pt(0.5, 0.5), k = canvas
+            return (0..<4).map { Outline([k[$0], k[($0 + 1) % 4], c]) }
+        },
+        Frame("puzzle-4", "Puzzle", .creative, 4) { _ in puzzle(2, 2) },
+        Frame("prints-4", "Prints on a table", .creative, 4, full: false) { a in
+            prints([(0.27, 0.26, 0.42, 0.38, -5), (0.74, 0.27, 0.42, 0.38, 4), (0.26, 0.74, 0.42, 0.38, 4), (0.73, 0.74, 0.42, 0.38, -5)], a)
+        },
+        Frame("chevrons-4", "Arrows of four", .creative, 4) { _ in broken([0.34, 0.58, 0.82].map { [Pt(0, $0 - 0.12), Pt(0.5, $0), Pt(1, $0 - 0.12)] }) },
+        Frame("heart-5", "Heart in the middle", .creative, 5) { a in around(fit(heart, 0.68, a), [0, 13, 32, 51]) },
+        Frame("star-5", "Star in the middle", .creative, 5) { a in around(fit(star(0.27), 0.86, a), [0, 2, 5, 8]) },
+        Frame("windmill-5", "Windmill", .creative, 5) { _ in
+            let a = 0.36, b = 0.64
+            return [Outline(Box(0, 0, b, a)), Outline(Box(b, 0, a, b)), Outline(Box(a, b, b, a)), Outline(Box(0, a, a, b)), Outline(Box(a, a, b - a, b - a))]
+        },
+        Frame("slats-5", "Slats", .creative, 5) { _ in slats(5) },
+        Frame("bubbles-5", "Bubbles", .creative, 5, full: false) { a in
+            [bubble(0.33, 0.33, 0.28, a), bubble(0.80, 0.2, 0.16, a), bubble(0.77, 0.6, 0.2, a), bubble(0.2, 0.8, 0.155, a), bubble(0.5, 0.85, 0.12, a)]
+        },
+        Frame("golden-5", "Golden spiral", .creative, 5) { _ in golden(5) },
+        Frame("pie-6", "Pie", .creative, 6, full: false) { pie(6, $0) },
+        Frame("rays-6", "Sun rays", .creative, 6) { _ in rays(Pt(0.5, 0.5), 6, turn: .pi / 6) },
+        Frame("puzzle-6", "Puzzle of six", .creative, 6) { a in a > 1 ? puzzle(3, 2) : puzzle(2, 3) },
+        Frame("arches-6", "Arcade", .creative, 6, full: false) { a in
+            [0.0, 0.5].flatMap { y in arches([0.05, 0.05, 0.05], a * 2).map { $0.map { Pt($0.x, y + $0.y / 2) } } }
+        },
+        Frame("target-7", "Wheel", .creative, 7, full: false) { target(6, $0) },
+        Frame("prints-7", "Prints on a wall", .creative, 7, full: false) { a in
+            prints([(0.19, 0.18, 0.29, 0.29, -5), (0.5, 0.17, 0.27, 0.27, 3), (0.81, 0.18, 0.29, 0.29, -3), (0.27, 0.5, 0.36, 0.27, 3), (0.72, 0.5, 0.38, 0.27, -3),
+                    (0.27, 0.82, 0.38, 0.28, -3), (0.73, 0.82, 0.38, 0.28, 4)], a)
+        },
+        Frame("rays-8", "Starburst", .creative, 8) { _ in rays(Pt(0.5, 0.5), 8, turn: .pi / 8) },
+        Frame("target-8", "Wheel of eight", .creative, 8, full: false) { target(7, $0) },
+        Frame("puzzle-9", "Puzzle of nine", .creative, 9) { _ in puzzle(3, 3) },
     ]
 
     static let shapes: [Frame] = [

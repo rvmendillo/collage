@@ -157,6 +157,26 @@ private func props(_ d: Data) -> [CFString: Any] { CGImageSourceCopyPropertiesAt
     }
 }
 
+@Suite struct ScanTests {
+    @Test func remembersWhatItMeasured() {
+        let i = Library.Item(id: UUID().uuidString + "/L0/001", taken: nil, modified: Date(timeIntervalSince1970: 5), width: 9, height: 9, screenshot: false)
+        var info = PhotoInfo()
+        info.print = [0.5, -1.25, 3]; info.thumb = [1, 2]; info.faces = [Box(0.1, 0.2, 0.3, 0.4)]; info.hash = .max
+        #expect(ScanCache.read(i) == nil)
+        ScanCache.write(i, info)
+        #expect(ScanCache.read(i) == info)
+        let edited = Library.Item(id: i.id, taken: nil, modified: Date(timeIntervalSince1970: 6), width: 9, height: 9, screenshot: false)
+        #expect(ScanCache.read(edited) == nil, "an edited photo is measured again")
+    }
+    @Test func aPhotoThatLeftTheLibraryStaysLinked() {
+        let gone = Asset(id: "g", file: Asset.linkedMark + "none/L0/001", name: "g", width: 9, height: 9, info: PhotoInfo())
+        var p = Project(name: "t", root: Collage(frame: "single"))
+        p.add([gone])
+        let (q, left) = Library.adopt(p)
+        #expect(left == 1 && q == p)
+    }
+}
+
 @Suite @MainActor struct StoreTests {
     @Test func savesReopensAndCopies() throws {
         let f = URL.temporaryDirectory.appending(path: UUID().uuidString)

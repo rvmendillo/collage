@@ -8,7 +8,7 @@ A person who posts travel, event and family photos builds collages by hand: pick
 | ID | Requirement |
 |---|---|
 | FR-1 | Import many photos at once from Photos and from Files (iCloud Drive included): HEIC, JPEG, PNG, RAW. One bad file never stops the others. |
-| FR-2 | At least 40 frames for 1 to 11 photos: grid, slanted, curved, shapes. The frames in the user's samples are all present. |
+| FR-2 | At least 80 frames for 1 to 11 photos: grid, slanted, curved, creative (hearts, puzzles, arches, zigzags, rays) and shapes. The frames in the user's samples are all present. |
 | FR-3 | Canvas sizes for popular social posts, and a custom size. |
 | FR-4 | Inline borders between photos, white by default, none around the edge. Width, color, outer border, corner radius and background can be changed. |
 | FR-5 | A cell can hold another collage, so several collages make one larger collage. |
@@ -17,6 +17,7 @@ A person who posts travel, event and family photos builds collages by hand: pick
 | FR-8 | One color scheme for the photos: off, per collage, or the same for all collages. Borders are not changed by it. |
 | FR-9 | Edit: pan, zoom, swap, replace, frame, size, style, undo and redo. Projects are saved. |
 | FR-10 | Export at 1x or 2x, JPEG or PNG, to Photos, Files or the share sheet. |
+| FR-11 | Whole gallery: look through the photo library, make collages for each day or trip, and save the ones the user keeps. |
 | NFR-1 | Everything runs on the device, with no network. |
 | NFR-2 | iOS 26, iPhone and iPad, portrait and landscape, VoiceOver. |
 

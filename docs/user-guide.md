@@ -7,6 +7,12 @@
 4. Tap **Make**. Swipe a collage, or use the arrows, for other choices. **Size** and **Color scheme** change all of them.
 5. **Save all**, or **Save all and edit** to open one.
 
+## Whole gallery
+1. Tap **Whole gallery**, choose which photos, and **Start**. Allow full access to include every photo.
+2. The app groups each day or trip. The first scan of a large gallery takes a while; **Use what was found so far** ends it early.
+3. Uncheck the collages you do not want, tap the arrows for another frame, and change the size or color scheme for all.
+4. **Save**. The collages use the photos in your library until you open them; then the app keeps its own copies.
+
 ## New collage
 Pick the photos. The best frame is chosen, and you can change everything:
 - **Tap** a photo to select it. **Drag** the selected photo to move it in its cell, **pinch** to zoom.
