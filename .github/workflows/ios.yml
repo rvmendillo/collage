@@ -61,11 +61,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Intel machines, of two kinds: the arm64 ones are often out of capacity, and each kind has its own queue
           - device: iPhone
+            os: macos-26-intel
           - device: iPad # the screens whose layout depends on the size
+            os: macos-15-intel
             only: -only-testing:CollageUITests/FlowTests/testEditAndExport -only-testing:CollageUITests/FlowTests/testLargerCollage
     name: simulator (${{ matrix.device }})
-    runs-on: macos-15 # has Xcode 26; another pool of machines than the ipa job, so that not both wait for the same one
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
