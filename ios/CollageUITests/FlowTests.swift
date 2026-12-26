@@ -8,6 +8,7 @@ final class FlowTests: XCTestCase {
     @MainActor private func start(_ env: [String: String] = [:]) -> XCUIApplication {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
+        app.launchEnvironment["UITEST_RESET"] = "1"
         for (k, v) in env { app.launchEnvironment[k] = v }
         app.launch()
         return app
@@ -34,11 +35,15 @@ final class FlowTests: XCTestCase {
         any(app, "from-photos").tap()
         let grid = app.images.matching(NSPredicate(format: "identifier BEGINSWITH 'PXGGridLayout' OR label BEGINSWITH 'Photo,'"))
         wait(grid.element(boundBy: 2), "picker-photos", app, 60)
-        for i in 0..<3 { grid.element(boundBy: i).tap() }
+        sleep(2) // the sheet settles
+        // the picker is another process: its photos are found, but can only be tapped by position
+        let middle = CGVector(dx: 0.5, dy: 0.5)
+        for i in 0..<3 { grid.element(boundBy: i).coordinate(withNormalizedOffset: middle).tap() }
+        sleep(1)
         shot("picker-photos")
         let add = app.buttons.matching(NSPredicate(format: "label IN {'Add', 'Done'}")).firstMatch
         wait(add, "picker-add", app)
-        add.tap()
+        add.coordinate(withNormalizedOffset: middle).tap()
         wait(any(app, "cell-2"), "three-cells", app, 90)
         XCTAssertFalse(any(app, "cell-2").label.contains("empty"))
         sleep(2)
@@ -129,7 +134,12 @@ final class FlowTests: XCTestCase {
         any(app, "scan-start").tap()
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
         if alert.waitForExistence(timeout: 15) { alert.buttons.matching(NSPredicate(format: "label CONTAINS 'Full Access'")).firstMatch.tap() }
-        wait(any(app, "gallery-save"), "gallery-results", app, 200)
+        let end = Date().addingTimeInterval(240)
+        while !any(app, "gallery-save").exists, Date() < end {
+            if any(app, "scan-denied").exists { shot("failed-denied"); XCTFail("the app was refused access to the photos"); return }
+            sleep(1)
+        }
+        wait(any(app, "gallery-save"), "gallery-results", app, 1)
         sleep(4); shot("gallery-results")
         XCTAssertTrue(any(app, "gallery-save").isEnabled, any(app, "gallery-summary").label)
         any(app, "gallery-save").tap()

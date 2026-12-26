@@ -70,15 +70,25 @@ jobs:
           echo "090ec29491aad50aec10631bf6e62253fed733c50f3aab0f5ffc86bc170bdbef  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           cd ios && "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
-      - name: Simulator with test photos
+      - name: Build, while the simulator starts and gets its test photos
+        working-directory: ios
         run: |
+          set -o pipefail
           udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS-26")) | .value[] | select(.name | test("^iPhone"))][0].udid')
           test -n "$udid" && test "$udid" != null
           echo "UDID=$udid" >> "$GITHUB_ENV"
-          xcrun simctl boot "$udid" || true
-          xcrun simctl bootstatus "$udid" -b
-          python3 scripts/test-photos.py "$RUNNER_TEMP/photos" 5
-          xcrun simctl addmedia "$udid" "$RUNNER_TEMP"/photos/*.png
+          (
+            set -e
+            xcrun simctl boot "$udid" || true
+            xcrun simctl bootstatus "$udid" -b
+            python3 ../scripts/test-photos.py "$RUNNER_TEMP/photos" 5
+            xcrun simctl addmedia "$udid" "$RUNNER_TEMP"/photos/*.png
+          ) > "$RUNNER_TEMP/boot.log" 2>&1 &
+          boot=$!
+          # signed for this machine only ("-", no certificate): iOS refuses photo access to an app without a signature
+          xcodebuild -project Collage.xcodeproj -scheme Collage -destination "id=$udid" \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build-for-testing 2>&1 | tee "$RUNNER_TEMP/test.log" | { grep -E 'error|warning: [^M]|TEST BUILD' || true; }
+          wait "$boot" || { cat "$RUNNER_TEMP/boot.log"; exit 1; }
       - name: App tests, flows and screenshots
         working-directory: ios
         run: |
@@ -86,7 +96,7 @@ jobs:
           xcodebuild -project Collage.xcodeproj -scheme Collage -destination "id=$UDID" \
             -resultBundlePath "$RUNNER_TEMP/tests.xcresult" -parallel-testing-enabled NO \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 420 \
-            CODE_SIGNING_ALLOWED=NO test 2>&1 | tee "$RUNNER_TEMP/test.log" | grep -E 'error|warning: [^M]|✘|✔|Test (Case|Suite)|TEST|failed' 
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- test-without-building 2>&1 | tee "$RUNNER_TEMP/test.log" | { grep -E 'error|✘|✔|Test (Case|Suite)|TEST|failed' || true; }
       - name: Screenshots and logs
         if: always()
         run: |

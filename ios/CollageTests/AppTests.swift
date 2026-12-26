@@ -157,6 +157,14 @@ private func props(_ d: Data) -> [CFString: Any] { CGImageSourceCopyPropertiesAt
     }
 }
 
+@Suite @MainActor struct ThemeTests {
+    /// Buttons are drawn in this color. An alpha of "1" in the asset file means 1 of 255.
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark]) func theAccentColorCanBeSeen(_ style: UIUserInterfaceStyle) throws {
+        let c = try #require(UIColor(named: "AccentColor")).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+        #expect(c.cgColor.alpha == 1)
+    }
+}
+
 @Suite struct ScanTests {
     @Test func remembersWhatItMeasured() {
         let i = Library.Item(id: UUID().uuidString + "/L0/001", taken: nil, modified: Date(timeIntervalSince1970: 5), width: 9, height: 9, screenshot: false)

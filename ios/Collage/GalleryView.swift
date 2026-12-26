@@ -185,7 +185,7 @@ struct GalleryView: View {
             } footer: { Text("The first scan of a large gallery can take a while. You can stop at any time and use what was found. The next scan is quicker.") }
             if model.denied {
                 Section {
-                    Label("The app may not see your photos.", systemImage: "exclamationmark.triangle")
+                    Label("The app may not see your photos.", systemImage: "exclamationmark.triangle").accessibilityIdentifier("scan-denied")
                     Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
                 }
             }
