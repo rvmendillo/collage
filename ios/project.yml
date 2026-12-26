@@ -1,0 +1,69 @@
+# XcodeGen project. Generate with: cd ios && xcodegen generate
+name: Collage
+options:
+  bundleIdPrefix: app.collage
+  deploymentTarget:
+    iOS: "26.0"
+packages:
+  CollageKit:
+    path: CollageKit
+settings:
+  base:
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SWIFT_VERSION: "6.0"
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+targets:
+  Collage:
+    type: application
+    platform: iOS
+    scheme:
+      testTargets: [CollageTests, CollageUITests]
+    sources: [Collage]
+    dependencies:
+      - package: CollageKit
+    info:
+      path: Collage/Info.plist
+      properties:
+        CFBundleDisplayName: Collage
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        NSPhotoLibraryAddUsageDescription: Saves the collages you export to your photo library.
+        NSPhotoLibraryUsageDescription: Whole gallery looks through your photos on this device to group them into collages. Nothing is uploaded or changed.
+        UILaunchScreen:
+          UIImageName: BrandMark
+        UIApplicationSupportsIndirectInputEvents: true
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.collage.Collage
+        PRODUCT_MODULE_NAME: CollageApp # the kit has a type called Collage
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  CollageTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [CollageTests]
+    dependencies:
+      - target: Collage
+      - package: CollageKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.collage.CollageTests
+        GENERATE_INFOPLIST_FILE: YES
+  CollageUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [CollageUITests]
+    dependencies:
+      - target: Collage
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.collage.CollageUITests
+        TEST_TARGET_NAME: Collage
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
