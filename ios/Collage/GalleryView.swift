@@ -16,7 +16,7 @@ import SwiftUI
     var step = Step.start
     var range = Range.all
     var size = CanvasSize.presets[0]
-    var look = Look()
+    var look = Look(scope: .each)
     var options = SortOptions()
     private(set) var denied = false
     private(set) var limited = false
@@ -40,6 +40,11 @@ import SwiftUI
     var plans: [(event: Int, plan: Int)] { events.flatMap { e in e.sorting.plans.indices.map { (e.id, $0) } } }
     var kept: Int { plans.filter { !skipped.contains(Self.key($0.event, $0.plan)) }.count }
     var aside: Int { events.reduce(0) { $0 + $1.sorting.aside.count } }
+    /// Why photos were set aside, and how many for each reason.
+    var reasons: [(reason: Reason, count: Int)] {
+        let all = Dictionary(grouping: events.flatMap(\.sorting.aside), by: \.reason)
+        return Reason.allCases.compactMap { r in all[r].map { (r, $0.count) } }
+    }
 
     func start() {
         task?.cancel()
@@ -165,6 +170,7 @@ struct GalleryView: View {
         }
         .navigationTitle("Whole gallery")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(model.saving > 0)
         .sheet(isPresented: $settings) { SortSettings(options: model.options) { o in model.options = o; if model.step == .results { Task { await model.sort() } } } }
         .onDisappear { model.cancel() }
     }
@@ -204,6 +210,12 @@ struct GalleryView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
                 Text(summary).font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("gallery-summary")
+                if model.aside > 0 {
+                    DisclosureGroup("Set aside: \(model.aside)") {
+                        ForEach(model.reasons, id: \.reason) { r in LabeledContent(r.reason.title, value: "\(r.count)").padding(.vertical, 2) }
+                        Text("Tap Sorting to use photos like these.").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 if model.limited { Label("You allowed only some photos. Change this in Settings to use the whole gallery.", systemImage: "info.circle").font(.footnote) }
                 DisclosureGroup("Size: \(model.size.name)") { SizeList(size: model.size) { model.size = $0; model.clear() } }
                 DisclosureGroup("Color scheme: \(model.look.scope.title)") {

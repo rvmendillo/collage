@@ -16,6 +16,7 @@ struct EditorView: View {
                     // photos of the gallery are copied into the app when a collage is first opened
                     let old = p
                     (p, left) = await Task.detached(priority: .userInitiated) { Library.adopt(old) }.value
+                    guard store.project(old.id) != nil else { return } // deleted meanwhile
                     if p != old { store.save(p) }
                 }
                 let m = EditorModel(p) { store.save($0) }
