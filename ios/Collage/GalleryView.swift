@@ -71,19 +71,17 @@ import SwiftUI
         total = items.count
         UIApplication.shared.isIdleTimerDisabled = true
         defer { UIApplication.shared.isIdleTimerDisabled = false }
-        var next = 0
         await withTaskGroup(of: Asset?.self) { group in
-            func add() {
-                guard next < items.count, !stopped, !Task.isCancelled else { return }
-                let i = items[next]
-                next += 1
-                group.addTask(priority: .utility) { Library.measure(i) }
-            }
-            for _ in 0..<3 { add() }
-            while let r = await group.next() {
-                done += 1
+            var next = 0, running = 0
+            while true {
+                while running < 3, next < items.count, !stopped, !Task.isCancelled {
+                    let i = items[next]
+                    next += 1; running += 1
+                    group.addTask(priority: .utility) { Library.measure(i) }
+                }
+                guard let r = await group.next() else { break }
+                running -= 1; done += 1
                 if let r { scanned.append(r) } else { unread += 1 }
-                add()
             }
         }
         byID = Dictionary(scanned.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })

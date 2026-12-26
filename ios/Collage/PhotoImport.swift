@@ -93,7 +93,8 @@ struct PhotoImporter: ViewModifier {
         }
     }
 
-    func body(content: Content) -> some View {
+    // spelled out, because CollageKit has a type called Content
+    func body(content: _ViewModifier_Content<PhotoImporter>) -> some View {
         content
             .photosPicker(isPresented: shows(.photos), selection: $items, maxSelectionCount: limit, selectionBehavior: .ordered, matching: .images, preferredItemEncoding: .current)
             .fileImporter(isPresented: shows(.files), allowedContentTypes: [.image], allowsMultipleSelection: limit != 1) { r in
