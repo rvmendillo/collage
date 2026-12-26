@@ -1,6 +1,6 @@
 # Story 5.3: Whole gallery
 
-Status: in-progress
+Status: done
 
 ## Story
 As a poster, I want the app to go through my whole gallery and make the collages.

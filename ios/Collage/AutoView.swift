@@ -50,6 +50,14 @@ import SwiftUI
             done(r)
         }
     }
+    /// Adds a choice with a random frame, and shows it.
+    func randomize(_ i: Int) {
+        let p = made[i][chosen[i]]
+        work({ var q = p; q.randomizeAll(seed: .random(in: 0 ... .max)); return q }) { q in
+            self.made[i].append(q)
+            self.chosen[i] = self.made[i].count - 1
+        }
+    }
     var picks: [Project] { zip(made, chosen).map { $0[$1] } }
 }
 
@@ -289,8 +297,9 @@ struct ResultsView: View {
                 .accessibilityIdentifier("result-\(i)")
             HStack {
                 Button("Previous choice", systemImage: "chevron.left") { step(i, -1) }.disabled(choices.count < 2)
-                Text("Choice \(n + 1) of \(choices.count)").font(.subheadline).monospacedDigit()
+                Text("\(n + 1) of \(choices.count)").font(.subheadline).monospacedDigit().accessibilityLabel("Choice \(n + 1) of \(choices.count)")
                 Button("Next choice", systemImage: "chevron.right") { step(i, 1) }.disabled(choices.count < 2).accessibilityIdentifier("next-\(i)")
+                Button("Random frame", systemImage: "dice") { model.randomize(i) }.disabled(model.busy || choices[n].root.slots.count < 2).accessibilityIdentifier("random-\(i)")
                 Spacer()
                 Button("Save all and edit") { onDone(i) }.buttonStyle(.bordered).labelStyle(.titleOnly)
             }

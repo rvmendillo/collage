@@ -123,6 +123,15 @@ import SwiftUI
         guard let c = made[event]?[plan], !c.isEmpty else { return nil }
         return c[(chosen[Self.key(event, plan)] ?? 0) % c.count]
     }
+    /// Adds a choice with a random frame, and shows it.
+    func randomize(_ event: Int, _ plan: Int) async {
+        guard let p = project(event, plan) else { return }
+        let mine = version
+        let q = await Task.detached(priority: .userInitiated) { var q = p; q.randomizeAll(seed: .random(in: 0 ... .max)); return q }.value
+        guard mine == version, saving == 0, made[event] != nil else { return }
+        made[event]![plan].append(q)
+        chosen[Self.key(event, plan)] = made[event]![plan].count - 1
+    }
     private(set) var saving = 0
     func save(to store: ProjectStore) async {
         saving = 1
@@ -263,16 +272,22 @@ struct GalleryView: View {
             } else {
                 Rectangle().fill(Color(.secondarySystemFill)).aspectRatio(model.size.aspect, contentMode: .fit).overlay { ProgressView() }
             }
-            HStack {
+            HStack(spacing: 0) {
                 Button { if on { model.skipped.insert(key) } else { model.skipped.remove(key) } } label: {
                     Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3).frame(width: Theme.tap, height: Theme.tap).contentShape(.rect)
                 }
                 .accessibilityLabel(on ? "Kept" : "Not kept")
-                Spacer()
+                Spacer(minLength: 0)
                 Button { model.chosen[key, default: 0] += 1 } label: {
                     Image(systemName: "arrow.triangle.2.circlepath").frame(width: Theme.tap, height: Theme.tap).contentShape(.rect)
                 }
                 .accessibilityLabel("Another frame")
+                Button { Task { await model.randomize(e, i) } } label: {
+                    Image(systemName: "dice").frame(width: Theme.tap, height: Theme.tap).contentShape(.rect)
+                }
+                .disabled((model.project(e, i)?.root.slots.count ?? 0) < 2)
+                .accessibilityLabel("Random frame")
+                .accessibilityIdentifier("random-\(key)")
             }
             .buttonStyle(.borderless)
         }

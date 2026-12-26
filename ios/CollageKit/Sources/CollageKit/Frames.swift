@@ -50,12 +50,17 @@ public struct Frame: Identifiable, Sendable {
     /// Whether the cells cover the whole canvas. When not, they form a shape on the background.
     public let full: Bool
     private let make: @Sendable (Double) -> [Outline]
+    private let fixed: FrameLayout?
 
     init(_ id: String, _ name: String, _ family: Family, _ count: Int, full: Bool = true, _ make: @escaping @Sendable (Double) -> [Outline]) {
-        self.id = id; self.name = name; self.family = family; self.count = count; self.full = full; self.make = make
+        self.id = id; self.name = name; self.family = family; self.count = count; self.full = full; self.make = make; fixed = nil
+    }
+    /// A frame whose cells are the same on every canvas.
+    init(_ id: String, _ name: String, _ family: Family, _ count: Int, fixed: FrameLayout) {
+        self.id = id; self.name = name; self.family = family; self.count = count; full = true; make = { _ in fixed.cells }; self.fixed = fixed
     }
     /// The cells for a canvas with this width / height.
-    public func layout(aspect: Double) -> FrameLayout { FrameLayout(make(max(0.1, min(10, aspect)))) }
+    public func layout(aspect: Double) -> FrameLayout { fixed ?? FrameLayout(make(max(0.1, min(10, aspect)))) }
 }
 
 private let canvas = [Pt(0, 0), Pt(1, 0), Pt(1, 1), Pt(0, 1)]
@@ -403,7 +408,7 @@ public enum Frames {
 
     public static let all: [Frame] = grid + slanted + curved + creative + shapes + composite
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
-    public static func find(_ id: String) -> Frame { byID[id] ?? all[0] }
+    public static func find(_ id: String) -> Frame { byID[id] ?? madeUp(id) ?? all[0] }
     /// Frames for photos (the composite ones are for collages).
     public static let photo: [Frame] = all.filter { $0.family != .composite }
     public static func forCount(_ n: Int) -> [Frame] { photo.filter { $0.count == n } }

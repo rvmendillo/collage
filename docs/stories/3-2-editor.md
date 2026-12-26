@@ -1,6 +1,6 @@
 # Story 3.2: Editor and saved projects
 
-Status: in-progress
+Status: done
 
 ## Story
 As a poster, I want to adjust everything by hand.

@@ -1,6 +1,6 @@
 # Story 3.3: Export
 
-Status: in-progress
+Status: done
 
 ## Story
 As a poster, I want a file ready to post.

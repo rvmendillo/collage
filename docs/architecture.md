@@ -9,6 +9,7 @@ Photos / Files -> Importer -> AssetStore -> Analyzer (Vision) -> PhotoInfo
 ## CollageKit (`ios/CollageKit`, Foundation only)
 - `Geometry`: points, boxes, paths of lines and cubic curves, line cuts, curve intersections.
 - `Frames`: each frame returns cells in unit space for an aspect ratio. The separators are found from the cells: an edge with another cell on its far side is a separator. Drawing them as strokes keeps every inline border the same width, on straight and curved cuts, and leaves the canvas edge clean.
+- `RandomFrame`: frames made from a seed. The id (`random-cells-shape-seed`) is all that is saved, so the drawing code must keep giving the same cells for an id.
 - `Document`: `Project` holds a `Collage`; a `Collage` holds slots; a slot is empty, a photo or a nested `Collage` (two levels at most). Photos that no longer fit wait in the project's tray.
 - `Scene`: turns a project and a pixel size into an ordered list of drawing operations. Preview, export and hit testing all use it.
 - `AutoFrame`: searches zoom and position. `AutoLayout`: cost matrix, Hungarian assignment, ranked frames.

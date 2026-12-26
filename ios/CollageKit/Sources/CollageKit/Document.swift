@@ -204,7 +204,7 @@ public struct Project: Codable, Hashable, Identifiable, Sendable {
         c.style = s
         put(at, c)
     }
-    private mutating func put(_ at: [Int], _ c: Collage) {
+    mutating func put(_ at: [Int], _ c: Collage) {
         if at.isEmpty { root = c } else { root.set(at[0], .collage(c)) }
     }
 

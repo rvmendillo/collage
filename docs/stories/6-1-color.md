@@ -1,6 +1,6 @@
 # Story 6.1: One color scheme
 
-Status: in-progress
+Status: done
 
 ## Story
 As a poster, I want all photos to look like one set.

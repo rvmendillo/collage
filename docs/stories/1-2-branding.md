@@ -1,6 +1,6 @@
 # Story 1.2: Branding
 
-Status: in-progress
+Status: done
 
 ## Story
 As the owner of the app, I want it to have its own recognizable look.

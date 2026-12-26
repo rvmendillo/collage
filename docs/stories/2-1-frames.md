@@ -1,6 +1,6 @@
 # Story 2.1: Frames, sizes and scene
 
-Status: in-progress
+Status: done
 
 ## Story
 As a poster, I want creative frames at social sizes with thin white inline borders.

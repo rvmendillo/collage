@@ -1,20 +1,21 @@
 project: collage
 story_location: docs/stories
 development_status:
-  epic-1: in-progress
-  1-1-foundation: in-progress
-  1-2-branding: in-progress
+  epic-1: done
+  1-1-foundation: done
+  1-2-branding: done
   epic-2: in-progress
-  2-1-frames: in-progress
-  epic-3: in-progress
-  3-1-import: in-progress
-  3-2-editor: in-progress
-  3-3-export: in-progress
-  epic-4: in-progress
-  4-1-nested: in-progress
-  epic-5: in-progress
-  5-1-auto-layout: in-progress
-  5-2-sorting: in-progress
-  5-3-whole-gallery: in-progress
-  epic-6: in-progress
-  6-1-color: in-progress
+  2-1-frames: done
+  2-2-random-frames: in-progress
+  epic-3: done
+  3-1-import: done
+  3-2-editor: done
+  3-3-export: done
+  epic-4: done
+  4-1-nested: done
+  epic-5: done
+  5-1-auto-layout: done
+  5-2-sorting: done
+  5-3-whole-gallery: done
+  epic-6: done
+  6-1-color: done

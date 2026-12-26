@@ -8,7 +8,7 @@ A person who posts travel, event and family photos builds collages by hand: pick
 | ID | Requirement |
 |---|---|
 | FR-1 | Import many photos at once from Photos and from Files (iCloud Drive included): HEIC, JPEG, PNG, RAW. One bad file never stops the others. |
-| FR-2 | At least 80 frames for 1 to 11 photos: grid, slanted, curved, creative (hearts, puzzles, arches, zigzags, rays) and shapes. The frames in the user's samples are all present. |
+| FR-2 | At least 80 frames for 1 to 11 photos: grid, slanted, curved, creative (hearts, puzzles, arches, zigzags, rays) and shapes. The frames in the user's samples are all present. Random makes new frames that are not in the list. |
 | FR-3 | Canvas sizes for popular social posts, and a custom size. |
 | FR-4 | Inline borders between photos, white by default, none around the edge. Width, color, outer border, corner radius and background can be changed. |
 | FR-5 | A cell can hold another collage, so several collages make one larger collage. |

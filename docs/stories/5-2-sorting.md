@@ -1,6 +1,6 @@
 # Story 5.2: Smart sorting and review
 
-Status: in-progress
+Status: done
 
 ## Story
 As a poster, I want to pick any photos and have the app sort out what does not belong.

@@ -1,6 +1,6 @@
 # Story 5.1: Automatic framing and layout
 
-Status: in-progress
+Status: done
 
 ## Story
 As a poster, I want faces and the place both visible.

@@ -1,6 +1,6 @@
 # Story 4.1: Collages inside a collage
 
-Status: in-progress
+Status: done
 
 ## Story
 As a poster, I want several collages in one larger collage.

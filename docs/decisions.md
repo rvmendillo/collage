@@ -32,3 +32,14 @@ Chosen:
 - The mark follows the default style of the app: white lines between the panes, none at the edge.
 - Each way to start on the home screen has its own brand color.
 - The result of a save is shown in a bar at the bottom of the export window. In the list it was out of view on an iPad.
+
+Requested later the same day: skip the iPad tests. The app still supports iPad, but the simulator tests run on an iPhone only. Changes to the layout need a look on an iPad.
+
+## 2026-12-26, random frames
+
+Requested: randomize frames, not only predefined ones.
+
+Chosen:
+- Of four random frames, the one that shows people and places best is used.
+- A larger collage gets straight random cells only, because a slant or a curve would cut into the photos of the collages inside.
+- A random frame is kept for its collage only. It is not added to the list of frames for other collages.

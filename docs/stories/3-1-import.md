@@ -1,6 +1,6 @@
 # Story 3.1: Photo and file import
 
-Status: in-progress
+Status: done
 
 ## Story
 As a poster, I want the picker to work with whatever I choose.

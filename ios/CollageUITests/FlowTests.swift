@@ -90,6 +90,11 @@ final class FlowTests: XCTestCase {
         any(app, "panel-frame").tap()
         any(app, "best-fit").tap()
         sleep(1)
+        any(app, "random-frame").tap()
+        let made = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'frame-random-'")).firstMatch
+        wait(made, "random-frame-in-list", app)
+        XCTAssertTrue(any(app, "cell-2").exists)
+        sleep(1); shot("random-frame")
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(3); shot("editor-landscape")
         XCUIDevice.shared.orientation = .portrait
@@ -144,6 +149,10 @@ final class FlowTests: XCTestCase {
         wait(any(app, "gallery-save"), "gallery-results", app, 1)
         sleep(4); shot("gallery-results")
         XCTAssertTrue(any(app, "gallery-save").isEnabled, any(app, "gallery-summary").label)
+        let dice = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'random-' AND enabled == true")).firstMatch
+        wait(dice, "gallery-random", app, 60)
+        dice.tap()
+        sleep(3); shot("gallery-random")
         any(app, "gallery-save").tap()
         wait(app.staticTexts["Your collages"], "home-after-gallery", app, 60)
         sleep(2); shot("home-after-gallery")
@@ -163,6 +172,9 @@ final class FlowTests: XCTestCase {
         wait(any(app, "result-0"), "results", app, 90)
         sleep(3); shot("auto-results")
         if any(app, "next-0").isEnabled { any(app, "next-0").tap(); sleep(2); shot("auto-next-choice") }
+        any(app, "random-0").tap()
+        wait(app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "Choice ([0-9]+) of \\1")).firstMatch, "random-choice", app, 60)
+        sleep(3); shot("auto-random")
         any(app, "save-all").tap()
         wait(app.staticTexts["Your collages"], "home-after-auto", app)
         sleep(3); shot("home-after-auto")

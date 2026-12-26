@@ -101,17 +101,9 @@ struct FramePanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.gap) {
-            HStack {
-                Button("Best fit", systemImage: "wand.and.stars") { let at = model.at, n = turn; model.change { $0.arrange(at, choice: n) }; turn += 1 }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(photos == 0 || model.collage.hasCollages)
-                    .accessibilityHint("Chooses a frame and cells that keep people and places visible. Press again for another choice.")
-                    .accessibilityIdentifier("best-fit")
-                Spacer()
-                Picker("Kind", selection: $family) {
-                    Text("All frames").tag(Family?.none)
-                    ForEach(Family.allCases, id: \.self) { Text($0.title).tag(Family?.some($0)) }
-                }
+            ViewThatFits(in: .horizontal) { // two rows in a narrow panel or with large text
+                HStack { buttons; Spacer(); kinds }
+                VStack(alignment: .leading) { HStack { buttons }; kinds }
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 74))], spacing: 10) {
                 ForEach(frames) { f in
@@ -121,10 +113,28 @@ struct FramePanel: View {
             }
         }
     }
+    @ViewBuilder private var buttons: some View {
+        Button("Best fit", systemImage: "wand.and.stars") { let at = model.at, n = turn; model.change { $0.arrange(at, choice: n) }; turn += 1 }
+            .buttonStyle(.borderedProminent)
+            .disabled(photos == 0 || model.collage.hasCollages)
+            .accessibilityHint("Chooses a frame and cells that keep people and places visible. Press again for another choice.")
+            .accessibilityIdentifier("best-fit")
+        Button("Random", systemImage: "dice") { let at = model.at; model.change { $0.randomize(at, seed: .random(in: 0 ... .max)) } }
+            .buttonStyle(.bordered)
+            .disabled(model.collage.slots.count < 2)
+            .accessibilityHint("Makes a new frame that is not in the list. Press again for another one.")
+            .accessibilityIdentifier("random-frame")
+    }
+    private var kinds: some View {
+        Picker("Kind", selection: $family) {
+            Text("All frames").tag(Family?.none)
+            ForEach(Family.allCases, id: \.self) { Text($0.title).tag(Family?.some($0)) }
+        }
+    }
     /// Frames for this many photos first, then the nearest counts.
     private var frames: [Frame] {
-        let n = max(1, photos)
-        return Frames.all.filter { family == nil ? $0.family != .composite || model.collage.hasCollages : $0.family == family }.enumerated()
+        let n = max(1, photos), now = Frames.find(model.collage.frame)
+        return (now.isRandom ? [now] : []) + Frames.all.filter { family == nil ? $0.family != .composite || model.collage.hasCollages : $0.family == family }.enumerated()
             .sorted { (abs($0.element.count - n), $0.offset) < (abs($1.element.count - n), $1.offset) }.map(\.element)
     }
 }
