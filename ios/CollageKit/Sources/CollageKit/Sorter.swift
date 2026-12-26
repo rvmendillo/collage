@@ -302,12 +302,15 @@ public enum Builder {
             if parts.count == 1 { return AutoLayout.choices(parts[0], aspect: size.aspect, style: style, limit: choices).map { project($0.collage) } }
             // a larger collage: photos of groups past the fourth wait in the tray
             let use = Array(parts.prefix(4)), frames = Self.larger[use.count]!
+            var known: [String: [AutoLayout.Choice]] = [:] // the same group in the same cell is laid out once
             return (0..<choices).compactMap { k -> Project? in
                 let f = Frames.find(frames[k % frames.count])
                 let cells = f.layout(aspect: size.aspect).cells
                 var fresh = false
                 let inner = use.enumerated().map { i, g -> Content in
-                    let c = AutoLayout.choices(g, aspect: cells[i].box.aspect * size.aspect, style: style, limit: choices)
+                    let key = "\(f.id) \(i)"
+                    let c = known[key] ?? AutoLayout.choices(g, aspect: cells[i].box.aspect * size.aspect, style: style, limit: choices)
+                    known[key] = c
                     // different frames side by side, and different ones in each choice
                     let turn = (k / frames.count + i) % c.count
                     if k < frames.count || (k / frames.count) < c.count { fresh = true }

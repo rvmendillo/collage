@@ -16,20 +16,20 @@ public enum Gallery {
     static let gap: TimeInterval = 8 * 3600
     static let most = 120
 
-    public static func sort(_ photos: [Asset], _ opt: SortOptions = SortOptions(), _ tune: Tuning = Tuning(), stop: () -> Bool = { false }) -> [GalleryEvent] {
+    public static func sort(_ photos: [Asset], _ opt: SortOptions = SortOptions(), _ tune: Tuning = Tuning()) -> [GalleryEvent] {
         let dated = photos.filter { $0.info.taken != nil }.sorted { $0.info.taken! < $1.info.taken! }
         var out: [GalleryEvent] = [], rest = photos.filter { $0.info.taken == nil }
         func add(_ s: Sorting, _ p: [Asset], mixed: Bool) {
             guard !s.photos.isEmpty else { return }
             out.append(GalleryEvent(id: out.count, from: p.first?.info.taken, to: p.last?.info.taken, mixed: mixed, sorting: s))
         }
-        for e in events(dated) where !stop() {
+        for e in events(dated) {
             let s = Sorter.sort(e, opt, tune, always: false)
             let lost = Set(s.aside.filter { $0.reason == .noMatch }.map(\.photo))
             rest += e.filter { lost.contains($0.id) }
             add(Sorting(groups: s.groups, aside: s.aside.filter { $0.reason != .noMatch }), e, mixed: false)
         }
-        for part in Sorter.chunks(rest, max: most) where !stop() { add(Sorter.sort(part, opt, tune, always: false), part, mixed: true) }
+        for part in Sorter.chunks(rest, max: most) { add(Sorter.sort(part, opt, tune, always: false), part, mixed: true) }
         return out
     }
 

@@ -71,7 +71,7 @@ enum Renderer {
 
     // MARK: Color
 
-    nonisolated(unsafe) private static let context = CIContext(options: [.cacheIntermediates: false])
+    private static let context = CIContext(options: [.cacheIntermediates: false])
 
     static func graded(_ img: CGImage, _ g: GradeKey) -> CGImage {
         guard g.strength > 0 else { return img }
