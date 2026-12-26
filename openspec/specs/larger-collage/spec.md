@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Compose several collages into one larger collage.
+Compose several collages into one larger collage, each with its own frame and photos.
 
 ## Requirements
 
