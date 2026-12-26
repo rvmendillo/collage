@@ -31,3 +31,4 @@ Requested: add branding. Answered: refine the current slanted panes and teal; no
 Chosen:
 - The mark follows the default style of the app: white lines between the panes, none at the edge.
 - Each way to start on the home screen has its own brand color.
+- The result of a save is shown in a bar at the bottom of the export window. In the list it was out of view on an iPad.

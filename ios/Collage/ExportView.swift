@@ -35,6 +35,7 @@ struct ExportView: View {
     @State private var file: (data: Data, url: URL)?
     @State private var problem: String?
     @State private var saved: String?
+    @State private var failed: String?
     @State private var saving = false
     @State private var toFiles = false
 
@@ -66,24 +67,36 @@ struct ExportView: View {
                     Button("Save to Photos", systemImage: "photo.badge.arrow.down") { savePhoto() }.accessibilityIdentifier("save-photos")
                     Button("Save to Files", systemImage: "folder") { toFiles = true }.accessibilityIdentifier("save-files")
                     if let file { ShareLink(item: file.url) { Label("Share", systemImage: "square.and.arrow.up") } }
-                } footer: { if let saved { Label(saved, systemImage: "checkmark.circle").accessibilityIdentifier("saved") } }
-                    .disabled(file == nil || saving)
+                }
+                .disabled(file == nil || saving)
+            }
+            // always in view: the end of the list can be below the edge of the window
+            .safeAreaInset(edge: .bottom) {
+                if let failed {
+                    note(failed, "exclamationmark.triangle").foregroundStyle(.red)
+                } else if let saved {
+                    note(saved, "checkmark.circle").accessibilityIdentifier("saved")
+                }
             }
             .navigationTitle("Export")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .fileExporter(isPresented: $toFiles, document: file.map { ImageFile(data: $0.data) }, contentType: png ? .png : .jpeg, defaultFilename: project.name) { r in
                 switch r {
-                case .success: saved = "Saved to Files."
-                case .failure(let e): problem = e.localizedDescription
+                case .success: saved = "Saved to Files."; failed = nil
+                case .failure(let e): failed = e.localizedDescription
                 }
             }
         }
         .task(id: Job(scale: scale, png: png)) { await make() }
     }
 
+    private func note(_ text: String, _ icon: String) -> some View {
+        Label(text, systemImage: icon).font(.subheadline.weight(.medium)).padding().frame(maxWidth: .infinity).background(.bar)
+    }
+
     private func make() async {
-        file = nil; problem = nil; saved = nil
+        file = nil; problem = nil; saved = nil; failed = nil
         let p = project, scale = scale, png = png
         do {
             let r = try await Task.detached(priority: .userInitiated) { () -> (Data, URL) in
@@ -98,9 +111,9 @@ struct ExportView: View {
     }
     private func savePhoto() {
         guard let url = file?.url else { return }
-        saving = true; problem = nil
+        saving = true; saved = nil; failed = nil
         Task {
-            do { try await PhotoSaver.save(url); saved = "Saved to Photos." } catch { problem = error.localizedDescription }
+            do { try await PhotoSaver.save(url); saved = "Saved to Photos." } catch { failed = error.localizedDescription }
             saving = false
         }
     }
