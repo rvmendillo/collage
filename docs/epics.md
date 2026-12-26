@@ -1,6 +1,6 @@
 # Epics
 
-1. **Foundation**: 1-1 specs, project and CI
+1. **Foundation**: 1-1 specs, project and CI, 1-2 branding
 2. **Frames**: 2-1 frames, sizes and scene
 3. **Make a collage**: 3-1 photo and file import, 3-2 editor and saved projects, 3-3 export
 4. **Larger collages**: 4-1 collages inside a collage

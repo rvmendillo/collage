@@ -7,6 +7,25 @@ enum Theme {
     static let tap: CGFloat = 44
 }
 
+/// The mark and the name, at the top of the home screen.
+struct BrandHeader: View {
+    @ScaledMetric(relativeTo: .largeTitle) private var side = 56.0
+    var body: some View {
+        HStack(spacing: Theme.gap) {
+            Image("BrandMark").resizable().frame(width: min(side, 96), height: min(side, 96))
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Collage").font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                Text("Your photos, fitted together.").font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("brand")
+    }
+}
+
 /// "1 photo", "2 photos".
 func count(_ n: Int, _ thing: String) -> String { "\(n) \(thing)\(n == 1 ? "" : "s")" }
 

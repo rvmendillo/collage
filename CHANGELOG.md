@@ -7,3 +7,4 @@
 - Auto collage: sorts any selection, sets aside what does not match, frames people and places.
 - One color scheme for the photos, per collage or for all.
 - Whole gallery: collages for each day or trip in the photo library, made on the device.
+- Branding: new icon with dark and tinted versions, launch screen, and the mark on the home screen.

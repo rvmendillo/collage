@@ -31,7 +31,8 @@ targets:
         CFBundleVersion: "1"
         NSPhotoLibraryAddUsageDescription: Saves the collages you export to your photo library.
         NSPhotoLibraryUsageDescription: Whole gallery looks through your photos on this device to group them into collages. Nothing is uploaded or changed.
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIImageName: BrandMark
         UIApplicationSupportsIndirectInputEvents: true
         ITSAppUsesNonExemptEncryption: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

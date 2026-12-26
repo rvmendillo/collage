@@ -13,14 +13,15 @@ struct HomeView: View {
         @Bindable var store = store
         NavigationStack(path: $path) {
             ScrollView {
+                BrandHeader()
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: Theme.gap)], spacing: Theme.gap) {
                     Button { path = [.auto] } label: { Card("Auto collage", "Pick any photos. The app sorts them and makes the collages.", "wand.and.stars", main: true) }
                         .accessibilityIdentifier("auto-collage")
-                    Button { path = [.gallery] } label: { Card("Whole gallery", "Make collages from all your photos, day by day.", "photo.stack") }
+                    Button { path = [.gallery] } label: { Card("Whole gallery", "Make collages from all your photos, day by day.", "photo.stack", Color("BrandSky")) }
                         .accessibilityIdentifier("whole-gallery")
-                    Menu { SourceButtons(source: $source) } label: { Card("New collage", "Pick the photos and choose a frame.", "rectangle.3.group") }
+                    Menu { SourceButtons(source: $source) } label: { Card("New collage", "Pick the photos and choose a frame.", "rectangle.3.group", Color("BrandSun")) }
                         .accessibilityIdentifier("new-collage")
-                    Button { composing = true } label: { Card("Larger collage", "Put several collages together in one.", "square.grid.2x2") }
+                    Button { composing = true } label: { Card("Larger collage", "Put several collages together in one.", "square.grid.2x2", .accentColor) }
                         .accessibilityIdentifier("larger-collage")
                 }
                 .buttonStyle(.plain)
@@ -38,7 +39,8 @@ struct HomeView: View {
                 }
             }
             .contentMargins(.horizontal, 16, for: .scrollContent)
-            .navigationTitle("Collage")
+            .navigationTitle("Collage") // for the back button; the header shows the name
+            .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(for: Route.self) { r in
                 switch r {
                 case .editor(let id): if let p = store.project(id) { EditorView(project: p) }
@@ -96,11 +98,11 @@ struct HomeView: View {
 
 private struct Card: View {
     let title: String, text: String, icon: String
-    var main = false
-    init(_ title: String, _ text: String, _ icon: String, main: Bool = false) { self.title = title; self.text = text; self.icon = icon; self.main = main }
+    var color = Color.primary, main = false
+    init(_ title: String, _ text: String, _ icon: String, _ color: Color = .primary, main: Bool = false) { self.title = title; self.text = text; self.icon = icon; self.color = color; self.main = main }
     var body: some View {
         HStack(alignment: .top, spacing: Theme.gap) {
-            Image(systemName: icon).font(.title2).frame(width: 32)
+            Image(systemName: icon).font(.title2).frame(width: 32).foregroundStyle(main ? Color(.systemBackground) : color)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline)
                 Text(text).font(.subheadline).opacity(0.85).multilineTextAlignment(.leading)

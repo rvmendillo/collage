@@ -53,6 +53,8 @@ final class FlowTests: XCTestCase {
     @MainActor func testFilesPickerOpens() {
         let app = start()
         wait(any(app, "new-collage"), "new-collage", app)
+        wait(any(app, "brand"), "brand", app)
+        shot("home")
         any(app, "new-collage").tap()
         wait(any(app, "from-files"), "from-files", app)
         any(app, "from-files").tap()

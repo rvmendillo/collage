@@ -23,3 +23,11 @@ Chosen:
 - The gallery is split by time (gaps of 8 hours) before sorting, so that a library of thousands of photos can be sorted and each collage tells of one occasion.
 - Saved gallery collages link to the library and copy their photos when first opened. Copying all of them at once could take gigabytes.
 - Read access to the library is asked for in this mode only.
+
+## 2026-12-26, branding
+
+Requested: add branding. Answered: refine the current slanted panes and teal; no watermark on exports. The name question was left open, so the name stays Collage.
+
+Chosen:
+- The mark follows the default style of the app: white lines between the panes, none at the edge.
+- Each way to start on the home screen has its own brand color.

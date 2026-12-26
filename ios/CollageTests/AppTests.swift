@@ -164,6 +164,12 @@ private func props(_ d: Data) -> [CFString: Any] { CGImageSourceCopyPropertiesAt
         let c = try #require(UIColor(named: "AccentColor")).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
         #expect(c.cgColor.alpha == 1)
     }
+    @Test func theBrandIsInTheApp() throws {
+        for name in ["BrandSky", "BrandSun"] { #expect(try #require(UIColor(named: name)).cgColor.alpha == 1) }
+        // the launch screen stays blank, without an error, when it names a picture that is not there
+        let launch = try #require(Bundle.main.object(forInfoDictionaryKey: "UILaunchScreen") as? [String: Any])
+        #expect(UIImage(named: try #require(launch["UIImageName"] as? String)) != nil)
+    }
 }
 
 @Suite struct ScanTests {
