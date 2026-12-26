@@ -1,6 +1,6 @@
 # Story 2.2: Random frames
 
-Status: in-progress
+Status: done
 
 ## Story
 As a user, I want new frames made at random, so that I am not limited to the frames in the list.
