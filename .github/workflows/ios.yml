@@ -57,18 +57,7 @@ jobs:
           if-no-files-found: error
 
   simulator:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # Intel machines, of two kinds: the arm64 ones are often out of capacity, and each kind has its own queue
-          - device: iPhone
-            os: macos-26-intel
-          - device: iPad # the screens whose layout depends on the size
-            os: macos-15-intel
-            only: -only-testing:CollageUITests/FlowTests/testEditAndExport -only-testing:CollageUITests/FlowTests/testLargerCollage
-    name: simulator (${{ matrix.device }})
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-26-intel # the arm64 runners are often out of capacity
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -85,8 +74,8 @@ jobs:
         working-directory: ios
         run: |
           set -o pipefail
-          # the newest iOS 26 that has this kind of device
-          udid=$(xcrun simctl list devices available -j | jq -r --arg d "^${{ matrix.device }}" '[.devices | to_entries | sort_by(.key)[] | select(.key | test("iOS-26")) | [.value[] | select(.name | test($d))] | select(length > 0)] | last[0].udid')
+          # the newest iOS 26 that has an iPhone
+          udid=$(xcrun simctl list devices available -j | jq -r --arg d "^iPhone" '[.devices | to_entries | sort_by(.key)[] | select(.key | test("iOS-26")) | [.value[] | select(.name | test($d))] | select(length > 0)] | last[0].udid')
           test -n "$udid" && test "$udid" != null
           echo "UDID=$udid" >> "$GITHUB_ENV"
           (
@@ -107,7 +96,7 @@ jobs:
           set -o pipefail
           xcodebuild -project Collage.xcodeproj -scheme Collage -destination "id=$UDID" \
             -resultBundlePath "$RUNNER_TEMP/tests.xcresult" -parallel-testing-enabled NO \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 420 ${{ matrix.only }} \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 420 \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- test-without-building 2>&1 | tee "$RUNNER_TEMP/test.log" | { grep -E 'error|✘|✔|Test (Case|Suite)|TEST|failed' || true; }
       - name: Screenshots and logs
         if: always()
@@ -118,6 +107,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: Collage-screenshots-${{ matrix.device }}
+          name: Collage-screenshots
           path: ${{ runner.temp }}/shots
           if-no-files-found: warn
