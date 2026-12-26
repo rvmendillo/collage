@@ -152,7 +152,7 @@ public enum AutoLayout {
         let cell = assign(costs)
         var slots = [Content](repeating: .empty, count: frame.count), total = 0.0
         for (i, c) in cell.enumerated() {
-            slots[c] = .photo(PlacedPhoto(photos[i].id, table[i][c].placement))
+            slots[c] = .photo(PlacedPhoto(photos[i].id, photos[i].isLogo ? Placement(whole: true) : table[i][c].placement))
             total += costs[i][c]
         }
         // shapes leave part of the canvas empty; grids are the plain choice

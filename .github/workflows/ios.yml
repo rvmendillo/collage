@@ -1,0 +1,95 @@
+# The app and its engine: tests, an unsigned IPA (no signing secrets here) and screenshots.
+name: ios
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    timeout-minutes: 15
+    steps:
+      # Actions are pinned to commit SHAs: a moved tag cannot change what runs.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: CollageKit tests
+        run: swift test -c release -Xswiftc -enable-testing
+        working-directory: ios/CollageKit
+
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Newest Xcode 26 and the project
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Archive (unsigned)
+        working-directory: ios
+        run: |
+          xcodebuild -project Collage.xcodeproj -scheme Collage -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Collage.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO archive | grep -E 'error|warning: [^M]|ARCHIVE' || true
+          test -d "$RUNNER_TEMP/Collage.xcarchive"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/Collage.xcarchive/Products/Applications/Collage.app" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa" && zip -qry Collage.ipa Payload
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Collage-unsigned-ipa
+          path: ${{ runner.temp }}/ipa/Collage.ipa
+          if-no-files-found: error
+
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Newest Xcode 26 and the project
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Simulator with test photos
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("iOS-26")) | .value[] | select(.name | test("^iPhone"))][0].udid')
+          test -n "$udid" && test "$udid" != null
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          python3 scripts/test-photos.py "$RUNNER_TEMP/photos" 5
+          xcrun simctl addmedia "$udid" "$RUNNER_TEMP"/photos/*.png
+      - name: App tests, flows and screenshots
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Collage.xcodeproj -scheme Collage -destination "id=$UDID" \
+            -resultBundlePath "$RUNNER_TEMP/tests.xcresult" -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 420 \
+            CODE_SIGNING_ALLOWED=NO test 2>&1 | tee "$RUNNER_TEMP/test.log" | grep -E 'error|warning: [^M]|✘|✔|Test (Case|Suite)|TEST|failed' 
+      - name: Screenshots and logs
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          test -d "$RUNNER_TEMP/tests.xcresult" && xcrun xcresulttool export attachments --path "$RUNNER_TEMP/tests.xcresult" --output-path "$RUNNER_TEMP/shots" || true
+          tail -300 "$RUNNER_TEMP/test.log" > "$RUNNER_TEMP/shots/test-tail.log" || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: Collage-screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: warn

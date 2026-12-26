@@ -85,6 +85,23 @@ import Testing
         p.setFrame([], "pyramid-4")
         #expect(CollageScene(p, width: 1080, height: 1350).hit(Pt(5, 5)) == nil)
     }
+    @Test func logosAreShownWhole() {
+        var p = project(), logo = asset("logo", 900, 300)
+        logo.file = "logo.png"
+        p.setFrame([], "columns-2"); p.setFrame([], "grid-4")
+        p.add([logo])
+        #expect(p.content([2]) == .photo(PlacedPhoto("logo", Placement(whole: true))))
+    }
+    @Test func cropsAndArranges() {
+        var p = project()
+        p.setPlacement([0], Placement(zoom: 2, focus: Pt(-5, 9)))
+        guard case .photo(let a)? = p.content([0]) else { Issue.record("no photo"); return }
+        #expect(a.placement.zoom == 2 && a.placement.focus.x > 0 && a.placement.focus.y < 1)
+        p.autoCrop([0])
+        #expect(p.content([0]) == .photo(PlacedPhoto("p0")))
+        p.arrange([], choice: 1)
+        #expect(whole(p) && p.root.assets.count == 4)
+    }
     @Test func customSizeIsHeld() {
         let s = CanvasSize.custom(1, 99999)
         #expect(s.width == 320 && s.height == 4096)

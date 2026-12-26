@@ -143,6 +143,8 @@ public struct Asset: Codable, Hashable, Identifiable, Sendable {
         self.id = id; self.file = file; self.name = name; self.width = width; self.height = height; self.info = info
     }
     public var aspect: Double { height > 0 ? Double(width) / Double(height) : 1 }
+    /// An image with see-through parts (kept as PNG) is a logo: it is shown whole, not cropped.
+    public var isLogo: Bool { file.hasSuffix(".png") }
 }
 
 public enum EditError: Error, Equatable { case tooDeep, noSuchSlot }
@@ -249,6 +251,7 @@ public struct Project: Codable, Hashable, Identifiable, Sendable {
         tray.removeAll { root.assets.contains($0) }
     }
     private func crop(_ a: Asset, _ slot: [Int]) -> Placement {
+        if a.isLogo { return Placement(whole: true) }
         let at = Array(slot.dropLast()), aspect = canvasAspect(at)
         guard let c = collage(at) else { return Placement() }
         let shape = CellShape(Frames.find(c.frame).layout(aspect: aspect).cells[slot.last!], canvasAspect: aspect)
@@ -275,6 +278,12 @@ public struct Project: Codable, Hashable, Identifiable, Sendable {
             if free.isEmpty { toTray(.photo(PlacedPhoto(a.id))) } else { try? place(a.id, free.removeFirst()) }
         }
     }
+    /// Takes in the photos a new collage was made with. Those it does not show wait in the tray.
+    public mutating func adopt(_ new: [Asset]) {
+        learn(new)
+        let used = Set(root.assets)
+        for a in new where !used.contains(a.id) { toTray(.photo(PlacedPhoto(a.id))) }
+    }
     /// Makes photos known to the project, without placing them.
     public mutating func learn(_ new: [Asset]) { for a in new where assets[a.id] == nil { assets[a.id] = a } }
 
@@ -295,6 +304,27 @@ public struct Project: Codable, Hashable, Identifiable, Sendable {
         toTray(old)
         tray.removeAll { root.assets.contains($0) }
         reframe(slot)
+    }
+    /// Changes how a photo sits in its slot, within what the cell allows.
+    public mutating func setPlacement(_ slot: [Int], _ new: Placement) {
+        guard case .photo(let p)? = content(slot), let a = assets[p.asset], let last = slot.last else { return }
+        let at = Array(slot.dropLast()), aspect = canvasAspect(at)
+        guard let c = collage(at) else { return }
+        let cell = Frames.find(c.frame).layout(aspect: aspect).cells[last].box.aspect * aspect
+        try? setContent(slot, .photo(PlacedPhoto(p.asset, new.clamped(photo: a.aspect, cell: cell))))
+    }
+    /// The automatic crop for a slot's photo.
+    public mutating func autoCrop(_ slot: [Int]) {
+        guard case .photo(let p)? = content(slot), let a = assets[p.asset] else { return }
+        try? setContent(slot, .photo(PlacedPhoto(p.asset, crop(a, slot))))
+    }
+    /// The best frame and cells for the photos of a collage that has no collages in it.
+    public mutating func arrange(_ at: [Int], choice: Int = 0) {
+        guard let c = collage(at), !c.hasCollages else { return }
+        let photos = c.assets.compactMap { assets[$0] }
+        let all = AutoLayout.choices(photos, aspect: canvasAspect(at), style: c.style)
+        guard !all.isEmpty else { return }
+        put(at, all[choice % all.count].collage)
     }
     public mutating func setSize(_ s: CanvasSize) { size = s; reframe([]) }
     /// Every file this project needs.
